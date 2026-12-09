@@ -392,9 +392,11 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
     </View>
   );
 
+  // Picking a goal makes the final the answer (or, when exempting, the last
+  // term), so the goal always lands in the semester average.
   const pickTarget = (target: number) => {
+    calculateThis(exempt ? activeTerms[activeTerms.length - 1] : 'final');
     setTargetInput(String(target));
-    setLastTouched('target');
   };
 
   const toggleTerm = (t: string) =>
@@ -608,24 +610,17 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
                 {LETTER_TARGETS.map((l) => {
                   const raw = gradeAndColor(l.color, null, hideColors).bgColor;
                   const letterColor = raw.startsWith('var') ? primaryColor : raw;
-                  // The semester average is the answer right now, so a goal
-                  // can't be typed into it.
-                  const locked = auto === 'target';
-                  const active = !locked && targetNum === l.target;
+                  const active = auto !== 'target' && targetNum === l.target;
                   return (
                     <Pressable
                       key={l.letter}
-                      disabled={locked}
-                      accessibilityState={{ disabled: locked }}
-                      accessibilityHint={locked ? 'Cannot set a value that is being calculated' : undefined}
+                      accessibilityRole="button"
+                      accessibilityHint={`Sets the goal to ${l.target} and calculates the final`}
                       onPress={() => pickTarget(l.target)}
                       hitSlop={4}
-                      className={cn(
-                        'size-7 items-center justify-center rounded-sm border-2',
-                        locked && 'opacity-50'
-                      )}
+                      className="size-7 items-center justify-center rounded-sm border-2"
                       style={{
-                        backgroundColor: locked ? '#9ca3af' : letterColor,
+                        backgroundColor: letterColor,
                         borderColor: active ? darken(letterColor) : 'transparent',
                       }}>
                       <Text className="text-sm font-bold text-white">{l.letter}</Text>
