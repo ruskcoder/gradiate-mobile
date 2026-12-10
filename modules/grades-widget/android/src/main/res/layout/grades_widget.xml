@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/grades_widget_bg"
+  android:orientation="vertical"
+  android:padding="14dp">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingBottom="6dp">
+    <TextView
+      android:id="@+id/title"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:fontFamily="sans-serif-medium"
+      android:text="Grades"
+      android:textColor="@color/grades_widget_text"
+      android:textSize="15sp" />
+    <TextView
+      android:id="@+id/gpa"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:textColor="@color/grades_widget_muted"
+      android:textSize="12sp" />
+  </LinearLayout>
+
+  <TextView
+    android:id="@+id/empty"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="Open Gradexis to load your grades."
+    android:textColor="@color/grades_widget_muted"
+    android:textSize="13sp" />
+
+  <LinearLayout
+    android:id="@+id/row0"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingTop="3dp"
+    android:paddingBottom="3dp"
+    android:visibility="gone">
+    <TextView
+      android:id="@+id/name0"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:textColor="@color/grades_widget_text"
+      android:textSize="13sp" />
+    <TextView
+      android:id="@+id/grade0"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="8dp"
+      android:fontFamily="sans-serif-medium"
+      android:textColor="@color/grades_widget_text"
+      android:textSize="13sp" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/row1"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingTop="3dp"
+    android:paddingBottom="3dp"
+    android:visibility="gone">
+    <TextView
+      android:id="@+id/name1"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:textColor="@color/grades_widget_text"
+      android:textSize="13sp" />
+    <TextView
+      android:id="@+id/grade1"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="8dp"
+      android:fontFamily="sans-serif-medium"
+      android:textColor="@color/grades_widget_text"
+      android:textSize="13sp" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/row2"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingTop="3dp"
+    android:paddingBottom="3dp"
+    android:visibility="gone">
+    <TextView
+      android:id="@+id/name2"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:textColor="@color/grades_widget_text"
+      android:textSize="13sp" />
+    <TextView
+      android:id="@+id/grade2"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="8dp"
+      android:fontFamily="sans-serif-medium"
+      android:textColor="@color/grades_widget_text"
+      android:textSize="13sp" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/row3"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingTop="3dp"
+    android:paddingBottom="3dp"
+    android:visibility="gone">
+    <TextView
+      android:id="@+id/name3"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:textColor="@color/grades_widget_text"
+      android:textSize="13sp" />
+    <TextView
+      android:id="@+id/grade3"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="8dp"
+      android:fontFamily="sans-serif-medium"
+      android:textColor="@color/grades_widget_text"
+      android:textSize="13sp" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/row4"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingTop="3dp"
+    android:paddingBottom="3dp"
+    android:visibility="gone">
+    <TextView
+      android:id="@+id/name4"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:textColor="@color/grades_widget_text"
+      android:textSize="13sp" />
+    <TextView
+      android:id="@+id/grade4"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="8dp"
+      android:fontFamily="sans-serif-medium"
+      android:textColor="@color/grades_widget_text"
+      android:textSize="13sp" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/row5"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingTop="3dp"
+    android:paddingBottom="3dp"
+    android:visibility="gone">
+    <TextView
+      android:id="@+id/name5"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:textColor="@color/grades_widget_text"
+      android:textSize="13sp" />
+    <TextView
+      android:id="@+id/grade5"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="8dp"
+      android:fontFamily="sans-serif-medium"
+      android:textColor="@color/grades_widget_text"
+      android:textSize="13sp" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/row6"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingTop="3dp"
+    android:paddingBottom="3dp"
+    android:visibility="gone">
+    <TextView
+      android:id="@+id/name6"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:textColor="@color/grades_widget_text"
+      android:textSize="13sp" />
+    <TextView
+      android:id="@+id/grade6"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="8dp"
+      android:fontFamily="sans-serif-medium"
+      android:textColor="@color/grades_widget_text"
+      android:textSize="13sp" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/row7"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingTop="3dp"
+    android:paddingBottom="3dp"
+    android:visibility="gone">
+    <TextView
+      android:id="@+id/name7"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:textColor="@color/grades_widget_text"
+      android:textSize="13sp" />
+    <TextView
+      android:id="@+id/grade7"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="8dp"
+      android:fontFamily="sans-serif-medium"
+      android:textColor="@color/grades_widget_text"
+      android:textSize="13sp" />
+  </LinearLayout>
+
+  <TextView
+    android:id="@+id/updated"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:textColor="@color/grades_widget_muted"
+    android:textSize="11sp"
+    android:visibility="gone" />
+</LinearLayout>

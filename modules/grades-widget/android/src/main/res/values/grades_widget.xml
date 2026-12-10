@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="grades_widget_description">Your current class averages</string>
+  <color name="grades_widget_bg">#FFFFFF</color>
+  <color name="grades_widget_text">#111827</color>
+  <color name="grades_widget_muted">#6B7280</color>
+</resources>

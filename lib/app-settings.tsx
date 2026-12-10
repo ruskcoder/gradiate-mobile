@@ -32,7 +32,14 @@ interface AppSettingsContextValue {
   setGradeImageNotifications: (value: boolean) => void;
   /** How to display numeric grades: decimal, rounded, letter, or letter+ */
   numberDisplay: NumberDisplay;
+  /** The Number Display choice itself (`numberDisplay` above is what to render
+   *  with, which "Round like HAC" can override). */
+  numberDisplaySetting: NumberDisplay;
   setNumberDisplay: (value: NumberDisplay) => void;
+  /** Round every grade to a whole number like HAC, including the term grades
+   *  feeding a computed semester average. */
+  roundLikeHac: boolean;
+  setRoundLikeHac: (value: boolean) => void;
 }
 
 /**
@@ -64,8 +71,13 @@ export function useAppSettings(): AppSettingsContextValue {
     },
     gradeImageNotifications: user?.gradeImageNotifications ?? true,
     setGradeImageNotifications: (value) => changeUserData('gradeImageNotifications', value),
-    numberDisplay: (user?.numberDisplay ?? 'decimal') as NumberDisplay,
+    numberDisplay: (user?.roundLikeHac && (user?.numberDisplay ?? 'decimal') === 'decimal'
+      ? 'rounded'
+      : (user?.numberDisplay ?? 'decimal')) as NumberDisplay,
+    numberDisplaySetting: (user?.numberDisplay ?? 'decimal') as NumberDisplay,
     setNumberDisplay: (value) => changeUserData('numberDisplay', value),
+    roundLikeHac: user?.roundLikeHac ?? false,
+    setRoundLikeHac: (value) => changeUserData('roundLikeHac', value),
   };
 }
 

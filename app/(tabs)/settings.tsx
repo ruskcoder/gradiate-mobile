@@ -46,6 +46,7 @@ import {
   LayoutGrid,
   Droplets,
   Type,
+  Hash,
   Camera,
   Sparkles,
   Image as ImageIcon,
@@ -167,8 +168,10 @@ export default function SettingsScreen() {
     setNotificationsEnabled,
     gradeImageNotifications,
     setGradeImageNotifications,
-    numberDisplay,
+    numberDisplaySetting: numberDisplay,
     setNumberDisplay,
+    roundLikeHac,
+    setRoundLikeHac,
   } = useAppSettings();
 
   const [sendingTest, setSendingTest] = React.useState(false);
@@ -586,6 +589,16 @@ export default function SettingsScreen() {
                   ))}
                 </SelectContent>
               </Select>
+            }
+          />
+          <SettingsRow
+            icon={<Icon as={Hash} className='size-4 text-primary' />}
+            label='Round everything like HAC'
+            onPress={() => setRoundLikeHac(!roundLikeHac)}
+            right={
+              <View pointerEvents='none'>
+                <Switch checked={roundLikeHac} onCheckedChange={setRoundLikeHac} />
+              </View>
             }
           />
           <SettingsRow

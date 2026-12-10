@@ -108,3 +108,39 @@ export function letterForGrade(
   if (lowest && num < lowest.min) return lowest.letter;
   return null;
 }
+
+type GpaConfig = { labels: Record<string, string>; classes: Record<string, Record<string, number>> };
+
+/** The weighted scales a user can pick. `custom` is edited by the user. */
+export const GPA_SCALE_OPTIONS = [
+  { id: 'katyWeighted', label: 'Katy ISD' },
+  { id: 'cyFairWeighted', label: 'Cy-Fair ISD' },
+  { id: 'custom', label: 'Custom' },
+];
+
+/** Starting point for a custom scale: a common Texas 5.0/4.0 split. */
+export const DEFAULT_CUSTOM_SCALE: GpaConfig = {
+  labels: { A: '90-100', B: '80-89', C: '70-79', D: '60-69', F: '0-59' },
+  classes: {
+    Advanced: { A: 5, B: 4, C: 3, D: 2, F: 0 },
+    Regular: { A: 4, B: 3, C: 2, D: 1, F: 0 },
+  },
+};
+
+/** The config behind a scale id, resolving `custom` from the user's settings. */
+export function getGpaConfig(
+  type: string,
+  user?: { customGpaScale?: GpaConfig | null } | null
+): GpaConfig | null {
+  if (type === 'custom') {
+    const custom = user?.customGpaScale;
+    return custom && custom.classes && Object.keys(custom.classes).length ? custom : DEFAULT_CUSTOM_SCALE;
+  }
+  return GPA_CONFIGS[type] || null;
+}
+
+/** The weighted scale to use: the user's pick, else the one for their district. */
+export function weightedScaleFor(user?: { gpaScale?: string; district?: string } | null): string {
+  if (user?.gpaScale) return user.gpaScale;
+  return user?.district?.toLowerCase().includes('cypress') ? 'cyFairWeighted' : 'katyWeighted';
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="grades_widget_bg">#18181B</color>
+  <color name="grades_widget_text">#F4F4F5</color>
+  <color name="grades_widget_muted">#A1A1AA</color>
+</resources>

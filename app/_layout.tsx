@@ -5,6 +5,7 @@ import { AppSettingsProvider } from '@/lib/app-settings';
 import { DEFAULT_COLOR_THEME_ID, getColorThemeById } from '@/lib/color-themes';
 import { setGradesNotificationsEnabled } from '@/lib/grades-notifications-task';
 import { subscribeForPush } from '@/lib/push-subscribe';
+import { startGradesWidgetSync } from '@/lib/grades-widget';
 import { useCurrentUser, useStore } from '@/lib/store';
 import { NAV_THEME } from '@/lib/theme';
 import { useColorScheme } from '@/lib/useColorScheme';
@@ -21,6 +22,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export { ErrorBoundary } from 'expo-router';
+
+// Keep the Android home-screen widget in step with stored grades.
+startGradesWidgetSync();
 
 export default function RootLayout() {
   return (

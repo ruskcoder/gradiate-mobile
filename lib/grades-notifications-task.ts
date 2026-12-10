@@ -9,6 +9,10 @@ import { consumePushTrigger, logCheck, type GradeCheckTrigger } from '@/lib/grad
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
+import { startGradesWidgetSync } from '@/lib/grades-widget';
+
+// The background check runs without the root layout; keep the widget fresh here too.
+startGradesWidgetSync();
 
 export const GRADES_NOTIFICATIONS_TASK = 'gradiate-grades-notifications-check';
 

@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Text } from '@/components/ui/text';
-import { GPA_CONFIGS, letterForGrade } from '@/lib/gpa-configs';
+import { DEFAULT_CUSTOM_SCALE, GPA_SCALE_OPTIONS, getGpaConfig, letterForGrade, weightedScaleFor } from '@/lib/gpa-configs';
 import { getTranscript } from '@/lib/grades-api';
 import { useCurrentUser, useStore } from '@/lib/store';
 import { Plus, RotateCcw, Trash2 } from 'lucide-react-native';
@@ -20,7 +20,7 @@ import * as React from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-type WeightedGpaType = 'katyWeighted' | 'cyFairWeighted';
+type WeightedGpaType = string;
 type GpaType = WeightedGpaType | 'unweighted';
 
 interface Course {
@@ -126,8 +126,7 @@ function GPACalculatorContent() {
       try {
         setLoading(true);
 
-        let gpaTypeToUse: WeightedGpaType = 'katyWeighted';
-        if (user?.district?.toLowerCase().includes('cypress')) gpaTypeToUse = 'cyFairWeighted';
+        const gpaTypeToUse: WeightedGpaType = weightedScaleFor(user);
 
         const data = await getTranscript();
         if (cancelled || !data.success || !data.transcriptData) return;
@@ -222,14 +221,14 @@ function GPACalculatorContent() {
   }, []);
 
   const getCourseTypes = React.useCallback(() => {
-    const config = GPA_CONFIGS[gpaType];
+    const config = getGpaConfig(gpaType, user);
     if (!config) return [];
     return Object.keys(config.classes).filter((type) => type !== '*');
-  }, [gpaType]);
+  }, [gpaType, user]);
 
   const gradeToLetter = React.useCallback(
     (grade: string | number) => {
-      const labels = GPA_CONFIGS[gpaType]?.labels || {};
+      const labels = getGpaConfig(gpaType, user)?.labels || {};
       if (typeof grade === 'string' && Object.keys(labels).includes(grade.toUpperCase())) {
         return grade.toUpperCase();
       }
@@ -239,20 +238,20 @@ function GPACalculatorContent() {
       if (isNaN(num)) return '';
       return letterForGrade(num, labels) ?? '';
     },
-    [gpaType]
+    [gpaType, user]
   );
 
   const calculateCourseGPA = React.useCallback(
     (grade: string | number, courseType: string) => {
       const letter = gradeToLetter(grade);
       if (!letter) return null;
-      const config = GPA_CONFIGS[gpaType];
+      const config = getGpaConfig(gpaType, user);
       if (!config) return null;
       const typeConfig = config.classes[courseType] || config.classes['*'];
       const gpaValue = typeConfig?.[letter];
       return gpaValue !== undefined ? gpaValue : null;
     },
-    [gpaType, gradeToLetter]
+    [gpaType, gradeToLetter, user]
   );
 
   const calculateGPA = React.useCallback(
@@ -348,7 +347,7 @@ function GPACalculatorContent() {
 
   const getCurrentGPA = () => {
     if (gpaType === 'unweighted' && unweightedTranscriptGPA !== null) return unweightedTranscriptGPA;
-    if ((gpaType === 'katyWeighted' || gpaType === 'cyFairWeighted') && transcriptGPA !== null) {
+    if (gpaType !== 'unweighted' && transcriptGPA !== null) {
       return transcriptGPA;
     }
     return calculateGPA(
@@ -382,9 +381,12 @@ function GPACalculatorContent() {
       ? nonDeletedCourses.length > 0
       : nonDeletedCourses.length > 0 && nonDeletedCourses.every((c) => c.type);
 
-  const weightedButtonLabel =
-    defaultGpaType === 'cyFairWeighted' ? 'Weighted - Cy-Fair ISD' : 'Weighted - Katy ISD';
-  const isWeightedSelected = gpaType === 'katyWeighted' || gpaType === 'cyFairWeighted';
+  const isWeightedSelected = gpaType !== 'unweighted';
+  const pickScale = (id: string) => {
+    setDefaultGpaType(id);
+    setGpaType(id);
+    changeUserData('gpaScale', id);
+  };
   const courseTypeOptions = getCourseTypes();
 
   return (
@@ -429,7 +431,7 @@ function GPACalculatorContent() {
               variant={isWeightedSelected ? 'default' : 'outline'}
               className="flex-1"
               onPress={() => setGpaType(defaultGpaType)}>
-              <Text numberOfLines={1}>{weightedButtonLabel}</Text>
+              <Text numberOfLines={1}>Weighted</Text>
             </Button>
             <Button
               variant={gpaType === 'unweighted' ? 'default' : 'outline'}
@@ -438,6 +440,28 @@ function GPACalculatorContent() {
               <Text>Unweighted</Text>
             </Button>
           </View>
+
+          {isWeightedSelected && (
+            <View className="flex-row items-center gap-2">
+              <Text className="text-sm text-muted-foreground">Scale</Text>
+              <Select
+                value={{
+                  value: defaultGpaType,
+                  label: GPA_SCALE_OPTIONS.find((o) => o.id === defaultGpaType)?.label ?? 'Katy ISD',
+                }}
+                onValueChange={(o) => o && pickScale(o.value)}>
+                <SelectTrigger className="w-40">
+                  <SelectValue placeholder="Scale" className="text-sm text-foreground" />
+                </SelectTrigger>
+                <SelectContent>
+                  {GPA_SCALE_OPTIONS.map((o) => (
+                    <SelectItem key={o.id} value={o.id} label={o.label} />
+                  ))}
+                </SelectContent>
+              </Select>
+            </View>
+          )}
+          {isWeightedSelected && defaultGpaType === 'custom' && <CustomScaleEditor />}
 
           {displayCourses.length === 0 && (
             <Text className="py-2 text-muted-foreground">
@@ -532,6 +556,85 @@ function GPACalculatorContent() {
           </View>
         </ScrollView>
       )}
+    </View>
+  );
+}
+
+const SCALE_LETTERS = Object.keys(DEFAULT_CUSTOM_SCALE.labels);
+
+/** Points per letter for each course type in the "Custom" scale. */
+function CustomScaleEditor() {
+  const user = useCurrentUser();
+  const changeUserData = useStore((s) => s.changeUserData);
+  const scale = user?.customGpaScale?.classes ? user.customGpaScale : DEFAULT_CUSTOM_SCALE;
+  const [rows, setRows] = React.useState(() =>
+    Object.entries(scale.classes).map(([name, pts]) => ({
+      name,
+      points: Object.fromEntries(SCALE_LETTERS.map((l) => [l, String(pts[l] ?? 0)])) as Record<string, string>,
+    }))
+  );
+
+  const save = (next: typeof rows) => {
+    setRows(next);
+    const classes: Record<string, Record<string, number>> = {};
+    for (const r of next) {
+      const name = r.name.trim();
+      if (!name) continue;
+      classes[name] = Object.fromEntries(SCALE_LETTERS.map((l) => [l, parseFloat(r.points[l]) || 0]));
+    }
+    if (Object.keys(classes).length) {
+      changeUserData('customGpaScale', { labels: DEFAULT_CUSTOM_SCALE.labels, classes });
+    }
+  };
+
+  return (
+    <View className="gap-2 rounded-lg border border-border p-3">
+      <View className="flex-row gap-1">
+        <Text className="flex-1 text-xs text-muted-foreground">Type</Text>
+        {SCALE_LETTERS.map((l) => (
+          <Text key={l} className="w-11 text-center text-xs text-muted-foreground">{l}</Text>
+        ))}
+        <View className="w-8" />
+      </View>
+      {rows.map((r, i) => (
+        <View key={i} className="flex-row items-center gap-1">
+          <Input
+            className="h-9 flex-1"
+            value={r.name}
+            placeholder="AP"
+            onChangeText={(v) => save(rows.map((x, j) => (j === i ? { ...x, name: v } : x)))}
+          />
+          {SCALE_LETTERS.map((l) => (
+            <Input
+              key={l}
+              className="h-9 w-11 px-1 text-center"
+              keyboardType="decimal-pad"
+              value={r.points[l]}
+              onChangeText={(v) =>
+                /^\d{0,2}(\.\d{0,2})?$/.test(v) &&
+                save(rows.map((x, j) => (j === i ? { ...x, points: { ...x.points, [l]: v } } : x)))
+              }
+            />
+          ))}
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8"
+            disabled={rows.length === 1}
+            onPress={() => save(rows.filter((_, j) => j !== i))}>
+            <Icon as={Trash2} className="size-4 text-muted-foreground" />
+          </Button>
+        </View>
+      ))}
+      <Button
+        variant="ghost"
+        size="sm"
+        onPress={() =>
+          save([...rows, { name: '', points: Object.fromEntries(SCALE_LETTERS.map((l) => [l, '0'])) }])
+        }>
+        <Icon as={Plus} className="size-4" />
+        <Text>Add type</Text>
+      </Button>
     </View>
   );
 }

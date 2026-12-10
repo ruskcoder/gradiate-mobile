@@ -109,6 +109,15 @@ export interface User {
   gradeImageNotifications?: boolean;
   // How to display numeric grades: decimal (88.5), rounded (89), letter (B), or letter+ (A-)
   numberDisplay?: 'decimal' | 'rounded' | 'letter' | 'letter+';
+  // Round every grade like HAC (see lib/app-settings). Shared with the web app.
+  roundLikeHac?: boolean;
+  // GPA scale for projections: a GPA_CONFIGS key or 'custom'; '' = by district.
+  gpaScale?: string;
+  customGpaScale?: { labels: Record<string, string>; classes: Record<string, Record<string, number>> } | null;
+  // Current classes left out of the projected GPA, keyed `${course}|${name}`.
+  gpaExcludedClasses?: string[];
+  // Dates the dashboard counts down to ({ id, name, date: YYYY-MM-DD }).
+  countdowns?: Array<{ id: string; name: string; date: string }>;
   bellSchedules: BellSchedule[];
   premium: boolean;
   lastLogin: Date | null;

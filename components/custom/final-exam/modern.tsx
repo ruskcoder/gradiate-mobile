@@ -94,7 +94,7 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   const user = useCurrentUser();
   const changeUserData = useStore((s) => s.changeUserData);
-  const { hideColors } = useAppSettings();
+  const { hideColors, roundLikeHac: roundHac } = useAppSettings();
   const primaryColor = usePrimaryColor();
 
   // ── Grade data ──────────────────────────────────────────────────────────
@@ -238,7 +238,7 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
   const weightValid = Number.isFinite(weight) && weight >= 0 && weight < 100;
   const fetchedRaw = (t: string) => {
     const n = parseGrade(byTerm[t]?.[course]);
-    return n === null ? '' : n.toFixed(2);
+    return n === null ? '' : fmt(n, roundHac);
   };
   const rawTerm = (t: string) => (overrides[t] !== undefined ? overrides[t] : fetchedRaw(t));
   const isLoading = (t: string) =>
@@ -266,6 +266,7 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
           weight,
           exempt,
           unknown,
+          round: roundHac,
         });
   const result = solveFor(auto);
 
@@ -325,7 +326,7 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
   // answer), so exactly one field ends up blank.
   const calculateThis = (field: string) => {
     const autoTermKey = typeof auto === 'number' ? activeTerms[auto] : null;
-    const answer = fmt(result);
+    const answer = fmt(result, roundHac);
     const shownFinal = auto === 'final' ? answer : finalInput;
     const shownTarget = auto === 'target' ? answer : targetInput;
     setOverrides((p) => {
@@ -407,20 +408,20 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
       return { ...all, [ctxKey]: [...next] };
     });
 
-  const displayFinal = auto === 'final' && focused !== 'final' ? fmt(result) : finalInput;
-  const displayTarget = auto === 'target' && focused !== 'target' ? fmt(result) : targetInput;
+  const displayFinal = auto === 'final' && focused !== 'final' ? fmt(result, roundHac) : finalInput;
+  const displayTarget = auto === 'target' && focused !== 'target' ? fmt(result, roundHac) : targetInput;
 
 
   const classesLoading = initialLoading && !classes.length;
   const chipTerm = currentPath[currentPath.length - 1];
 
   // Mean of the terms shown, for the "→ average" pill after them.
-  const shownTermNums = activeTerms.map((_, i) => (i === auto ? parseGrade(fmt(result)) : termNums[i]));
+  const shownTermNums = activeTerms.map((_, i) => (i === auto ? parseGrade(fmt(result, roundHac)) : termNums[i]));
   const termsMean =
     shownTermNums.length && shownTermNums.every((v) => v !== null)
-      ? (shownTermNums as number[]).reduce((a, b) => a + b, 0) / shownTermNums.length
+      ? (shownTermNums as number[]).reduce((a, b) => a + (roundHac ? Math.round(b) : b), 0) / shownTermNums.length
       : null;
-  const meanColor = gradeAndColor(fmt(termsMean), null, hideColors).bgColor;
+  const meanColor = gradeAndColor(fmt(termsMean, roundHac), null, hideColors).bgColor;
 
   return (
     <View className="flex-1 bg-background">
@@ -486,7 +487,7 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
               const off = excluded.has(t);
               const idx = activeTerms.indexOf(t);
               const isAuto = !off && idx === auto;
-              const value = isAuto && focused !== t ? fmt(result) : rawTerm(t);
+              const value = isAuto && focused !== t ? fmt(result, roundHac) : rawTerm(t);
               return (
                 <View key={t} className="items-center gap-1.5">
                   <View className="h-5 flex-row items-center gap-1.5">
@@ -524,8 +525,8 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
                     editable={!off}
                     loading={isLoading(t)}
                     computed={isAuto}
-                    placeholder={isAuto && focused === t ? fmt(result) || '···' : '···'}
-                    color={termColor(value || (isAuto ? fmt(result) : ''), isAuto)}
+                    placeholder={isAuto && focused === t ? fmt(result, roundHac) || '···' : '···'}
+                    color={termColor(value || (isAuto ? fmt(result, roundHac) : ''), isAuto)}
                     onFocus={() => setFocused(t)}
                     onBlur={() => setFocused(null)}
                     onChange={(v) => setOverrides((p) => ({ ...p, [t]: v }))}
@@ -546,7 +547,7 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
               <View
                 className={cn('h-10 w-[92px] items-center justify-center rounded-md', meanColor.startsWith('var') && 'bg-primary')}
                 style={meanColor.startsWith('var') ? undefined : { backgroundColor: meanColor }}>
-                <Text className="text-[21px] font-semibold text-white">{fmt(termsMean) || '···'}</Text>
+                <Text className="text-[21px] font-semibold text-white">{fmt(termsMean, roundHac) || '···'}</Text>
               </View>
             </View>
           </View>
@@ -583,10 +584,10 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
                     accessibilityLabel="Final exam grade"
                     value={displayFinal}
                     computed={auto === 'final'}
-                    placeholder={auto === 'final' && focused === 'final' ? fmt(result) || '···' : '···'}
+                    placeholder={auto === 'final' && focused === 'final' ? fmt(result, roundHac) || '···' : '···'}
                     color={
                     auto === 'final'
-                      ? neededColor(displayFinal || fmt(result))
+                      ? neededColor(displayFinal || fmt(result, roundHac))
                       : pillColor(displayFinal, false)
                   }
                     onFocus={() => focusAuto('final')}
@@ -634,8 +635,8 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
                   accessibilityLabel="Semester average"
                   value={displayTarget}
                   computed={auto === 'target'}
-                  placeholder={auto === 'target' && focused === 'target' ? fmt(result) || '···' : '···'}
-                  color={roundedColor(displayTarget || (auto === 'target' ? fmt(result) : ''))}
+                  placeholder={auto === 'target' && focused === 'target' ? fmt(result, roundHac) || '···' : '···'}
+                  color={roundedColor(displayTarget || (auto === 'target' ? fmt(result, roundHac) : ''))}
                   onFocus={() => focusAuto('target')}
                   onBlur={() => setFocused(null)}
                   onChange={(v) => {
