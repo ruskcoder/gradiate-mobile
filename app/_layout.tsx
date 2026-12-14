@@ -187,8 +187,8 @@ function AppContent() {
   // no white/black flash behind the status bar or during screen transitions.
   React.useEffect(() => {
     SystemUI.setBackgroundColorAsync(currentTheme.colors.background);
-    setBrowserThemeColor(String(currentTheme.colors.background));
-  }, [currentTheme.colors.background]);
+    setBrowserThemeColor(String(currentTheme.colors.background), theme === 'dark');
+  }, [currentTheme.colors.background, theme]);
 
   return (
     <ThemeProvider value={currentTheme}>

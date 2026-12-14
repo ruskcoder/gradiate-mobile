@@ -36,6 +36,14 @@
         -webkit-tap-highlight-color: transparent;
         -webkit-touch-callout: none;
       }
+      /* Opened from the iPhone home screen, 100% stops short of the bottom of the
+         screen. There are no browser bars there, so 100vh is the whole screen. */
+      @media (display-mode: standalone) {
+        html,
+        body {
+          height: 100vh;
+        }
+      }
       #root {
         display: flex;
         height: 100%;

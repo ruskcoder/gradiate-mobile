@@ -44,6 +44,21 @@ const LABEL_HEIGHT = 18;
 const LABEL_GAP = 4;
 const BORDER_WIDTH = 1;
 const INDICATOR_INSET = 4;
+const MIN_BOTTOM_GAP = 12;
+
+const IS_IOS =
+  Platform.OS === 'ios' ||
+  (Platform.OS === 'web' &&
+    typeof navigator !== 'undefined' &&
+    /iPhone|iPad|iPod/.test(navigator.userAgent));
+
+/**
+ * iOS reserves much more room than its thin home indicator needs, which left the bar
+ * floating high. Android's inset is the real height of the navigation bar.
+ */
+function bottomGapFor(inset: number): number {
+  return Math.max(MIN_BOTTOM_GAP, IS_IOS ? inset - 18 : inset);
+}
 
 export function TabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
@@ -55,7 +70,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   const { width: windowWidth } = useWindowDimensions();
   const [containerWidth, setContainerWidth] = React.useState(windowWidth);
 
-  const bottomGap = insets.bottom > 0 ? insets.bottom : 12;
+  const bottomGap = bottomGapFor(insets.bottom);
   const leftGap = insets.left + 12;
   const rightGap = insets.right + 12;
   const largeWidth = containerWidth - leftGap - rightGap;
