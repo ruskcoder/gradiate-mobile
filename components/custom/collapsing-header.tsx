@@ -2,7 +2,7 @@ import { Text } from '@/components/ui/text';
 import { useAppSettings } from '@/lib/app-settings';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import Animated, { interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 /**
@@ -20,17 +20,50 @@ const SMALL_SCALE = 20 / LARGE_FONT;
 /** Centers the shrunken title in the bar. */
 const SMALL_TOP = (BAR_HEIGHT - LINE_HEIGHT * SMALL_SCALE) / 2;
 
-export function TopBar({
-  title,
-  scrollY,
-  right,
-}: {
-  title: string;
-  /** Scroll position of the page, from `useCollapseOnScroll`. */
-  scrollY: SharedValue<number>;
-  right?: React.ReactNode;
-}) {
-  const { showPageTitles } = useAppSettings();
+/**
+ * Browsers that can tie an animation to a scroll position move the title with CSS
+ * alone, in step with the page. Scroll events reach JavaScript a little late, so
+ * there the title visibly lagged.
+ */
+const CSS_DRIVEN =
+  Platform.OS === 'web' &&
+  typeof document !== 'undefined' &&
+  CSS.supports('timeline-scope: --a') &&
+  CSS.supports('animation-timeline: --a');
+
+if (CSS_DRIVEN) {
+  const style = document.createElement('style');
+  // The page's ScrollView has to come right after its TopBar, as siblings.
+  style.textContent = `
+    :has(> .top-bar) { timeline-scope: --page-scroll; }
+    .top-bar + * { scroll-timeline: --page-scroll y; }
+    .top-bar-title {
+      transform: translateY(${BAR_HEIGHT}px);
+      transform-origin: top left;
+      will-change: transform;
+      animation: top-bar-title 1ms linear both;
+      animation-timeline: --page-scroll;
+      animation-range: 0px ${LARGE_TITLE_HEIGHT}px;
+    }
+    @keyframes top-bar-title {
+      from { transform: translateY(${BAR_HEIGHT}px) scale(1); }
+      to { transform: translateY(${SMALL_TOP}px) scale(${SMALL_SCALE}); }
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+type TitleProps = { scrollY: SharedValue<number>; children: React.ReactNode };
+
+function CssTitle({ children }: TitleProps) {
+  return (
+    <View className="top-bar-title absolute left-4 top-0" pointerEvents="none">
+      {children}
+    </View>
+  );
+}
+
+function AnimatedTitle({ scrollY, children }: TitleProps) {
   const titleStyle = useAnimatedStyle(() => {
     const y = scrollY.value;
     const range = [0, LARGE_TITLE_HEIGHT];
@@ -42,20 +75,40 @@ export function TopBar({
       ],
     };
   });
+  return (
+    <Animated.View
+      style={[{ transformOrigin: 'top left' }, titleStyle]}
+      className="absolute left-4 top-0"
+      pointerEvents="none">
+      {children}
+    </Animated.View>
+  );
+}
+
+const Title = CSS_DRIVEN ? CssTitle : AnimatedTitle;
+
+export function TopBar({
+  title,
+  scrollY,
+  right,
+}: {
+  title: string;
+  /** Scroll position of the page, from `useCollapseOnScroll`. */
+  scrollY: SharedValue<number>;
+  right?: React.ReactNode;
+}) {
+  const { showPageTitles } = useAppSettings();
 
   if (!showPageTitles && !right) return null;
   return (
     // Above the page, because the large title hangs below the bar.
-    <View style={{ zIndex: 1 }} className="h-14 flex-row items-center justify-end px-4" pointerEvents="box-none">
+    <View style={{ zIndex: 1 }} className="top-bar h-14 flex-row items-center justify-end px-4" pointerEvents="box-none">
       {showPageTitles && (
-        <Animated.View
-          style={[{ transformOrigin: 'top left' }, titleStyle]}
-          className="absolute left-4 top-0"
-          pointerEvents="none">
+        <Title scrollY={scrollY}>
           <Text role="heading" className="text-4xl font-bold" numberOfLines={1}>
             {title}
           </Text>
-        </Animated.View>
+        </Title>
       )}
       {right}
     </View>

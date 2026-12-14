@@ -142,7 +142,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
       pointerEvents="box-none">
       <Animated.View
         style={barStyle}
-        className="flex-row overflow-hidden rounded-2xl border border-border shadow-lg shadow-black/10">
+        className="flex-row overflow-hidden rounded-full border border-border shadow-lg shadow-black/10">
         {glass && Platform.OS === 'android' ? (
           // The wallpaper itself, lined up with the one behind the bar. It is
           // already blurred, so this looks like glass without a live blur (below).
@@ -178,7 +178,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
         {tabBarIndicatorEnabled && Platform.OS === 'ios' && !glass ? (
           <Animated.View
             style={indicatorStyle}
-            className="absolute inset-y-1 rounded-lg left-0 overflow-hidden"
+            className="absolute inset-y-1 rounded-full left-0 overflow-hidden"
             pointerEvents="none">
             <BlurView
               intensity={90}
@@ -192,7 +192,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
         ) : tabBarIndicatorEnabled ? (
           <Animated.View
             style={indicatorStyle}
-            className={cn('absolute inset-y-1 rounded-lg left-0', glass ? 'bg-foreground/14' : 'bg-secondary')}
+            className={cn('absolute inset-y-1 rounded-full left-0', glass ? 'bg-foreground/14' : 'bg-secondary')}
           />
         ) : null}
         {state.routes.map((route, index) => {

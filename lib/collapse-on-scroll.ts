@@ -48,5 +48,7 @@ export function useCollapseOnScroll() {
     else if (anchor.current - y > THRESHOLD) setTabBarCollapsed(false);
   }, [scrollY]);
 
-  return { scrollY, scrollProps: { onScroll, scrollEventThrottle: 16 } };
+  // Every event: a limit of 16 ms also skipped frames that came slightly early, and
+  // half of them on a 120 Hz screen.
+  return { scrollY, scrollProps: { onScroll, scrollEventThrottle: 1 } };
 }
