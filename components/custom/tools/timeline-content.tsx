@@ -1,3 +1,4 @@
+import { GlassView } from '@/components/ui/glass-card';
 import { AssignmentCard } from '@/components/custom/assignment-card';
 import { gradeAndColor } from '@/components/custom/grades-item';
 import { GradeDiffBadge } from '@/components/custom/grade-diff-badge';
@@ -117,9 +118,9 @@ function TimelineEventRow({ event, isLast }: { event: TimelineEvent; isLast: boo
         {event.categories.length > 0 && (
           <View className="flex-row flex-wrap gap-2 mb-2">
             {event.categories.map((cat) => (
-              <View
+              <GlassView
                 key={cat.name}
-                className="flex-row items-center gap-2 rounded-lg border border-border bg-card p-2">
+                className="flex-row items-center gap-2 rounded-lg border border-panel-border bg-row p-2">
                 <View className="h-9 w-4 rounded-sm" style={{ backgroundColor: categoryColor(cat.name) }} />
                 <View>
                   <Text className="text-xs font-medium">{cat.name}</Text>
@@ -128,7 +129,7 @@ function TimelineEventRow({ event, isLast }: { event: TimelineEvent; isLast: boo
                     {cat.change !== undefined && <GradeDiffBadge difference={cat.change} />}
                   </View>
                 </View>
-              </View>
+              </GlassView>
             ))}
           </View>
         )}

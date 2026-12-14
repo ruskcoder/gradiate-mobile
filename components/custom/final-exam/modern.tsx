@@ -94,7 +94,7 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   const user = useCurrentUser();
   const changeUserData = useStore((s) => s.changeUserData);
-  const { hideColors, roundLikeHac: roundHac } = useAppSettings();
+  const { hideColors } = useAppSettings();
   const primaryColor = usePrimaryColor();
 
   // ── Grade data ──────────────────────────────────────────────────────────
@@ -131,13 +131,16 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
   const [focused, setFocused] = React.useState<string | null>(null);
   const [weightInput, setWeightInput] = React.useState(String(user?.finalExamWeight ?? 15));
 
-  const applyMeta = React.useCallback((tree: TermNode[] | undefined, list: string[], term: string) => {
-    const f = tree?.length ? tree : flatForest(list);
-    setForest(f);
-    setTermList(list || []);
-    const path = pathToLabel(f, term);
-    setCurrentPath(path.length ? path : [term]);
-  }, []);
+  const applyMeta = React.useCallback(
+    (tree: TermNode[] | undefined, list: string[], term: string) => {
+      const f = tree?.length ? tree : flatForest(list);
+      setForest(f);
+      setTermList(list || []);
+      const path = pathToLabel(f, term);
+      setCurrentPath(path.length ? path : [term]);
+    },
+    []
+  );
 
   // The live load refreshes whatever the saved grades filled in.
   React.useEffect(() => {
@@ -172,13 +175,17 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
   }, [applyMeta]);
 
   // The picked class, or the first one until the user picks (or if it vanished).
-  const course = classes.some((c) => c.course === pickedCourse) ? pickedCourse : (classes[0]?.course ?? '');
+  const course = classes.some((c) => c.course === pickedCourse)
+    ? pickedCourse
+    : (classes[0]?.course ?? '');
 
   const semesters = React.useMemo(() => buildSemesters(forest, termList), [forest, termList]);
   const semester = React.useMemo<Semester>(() => {
     if (!semesters.length) return MANUAL_SEMESTER;
     return (
-      semesters.find((s) => s.id === semesterId) ?? semesterFor(semesters, currentPath) ?? MANUAL_SEMESTER
+      semesters.find((s) => s.id === semesterId) ??
+      semesterFor(semesters, currentPath) ??
+      MANUAL_SEMESTER
     );
   }, [semesters, semesterId, currentPath]);
 
@@ -201,7 +208,9 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
         for await (const chunk of getClasses(allInOne ? undefined : term)) {
           if (!mountedRef.current) return;
           if (chunk.success !== true) continue;
-          setByTerm((prev) => mergeClassAverages(prev, allInOne ? chunk.term : term, chunk.classes));
+          setByTerm((prev) =>
+            mergeClassAverages(prev, allInOne ? chunk.term : term, chunk.classes)
+          );
           setLiveTerms((prev) => new Set(prev).add(term));
         }
       } catch (e) {
@@ -238,7 +247,7 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
   const weightValid = Number.isFinite(weight) && weight >= 0 && weight < 100;
   const fetchedRaw = (t: string) => {
     const n = parseGrade(byTerm[t]?.[course]);
-    return n === null ? '' : fmt(n, roundHac);
+    return n === null ? '' : fmt(n);
   };
   const rawTerm = (t: string) => (overrides[t] !== undefined ? overrides[t] : fetchedRaw(t));
   const isLoading = (t: string) =>
@@ -266,7 +275,6 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
           weight,
           exempt,
           unknown,
-          round: roundHac,
         });
   const result = solveFor(auto);
 
@@ -326,7 +334,7 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
   // answer), so exactly one field ends up blank.
   const calculateThis = (field: string) => {
     const autoTermKey = typeof auto === 'number' ? activeTerms[auto] : null;
-    const answer = fmt(result, roundHac);
+    const answer = fmt(result);
     const shownFinal = auto === 'final' ? answer : finalInput;
     const shownTarget = auto === 'target' ? answer : targetInput;
     setOverrides((p) => {
@@ -344,7 +352,12 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
     if (field === 'target') setLastTouched('final');
   };
 
-  const iconButton = (label: string, onPress: () => void, icon: React.ReactNode, disabled = false) => (
+  const iconButton = (
+    label: string,
+    onPress: () => void,
+    icon: React.ReactNode,
+    disabled = false
+  ) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -373,10 +386,7 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
     else if (!exempt) calculateThis('final');
   };
 
-  const calcButton = (field: string, active: boolean, small = false) => (
-    <View
-      pointerEvents="box-none"
-      style={{ position: 'absolute', left: '100%', top: 0, bottom: 0, marginLeft: small ? 4 : 8, justifyContent: 'center' }}>
+  const calcToggle = (field: string, active: boolean) => (
     <Toggle
       variant="outline"
       size="sm"
@@ -384,12 +394,27 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
       hitSlop={8}
       pressed={active}
       onPressedChange={(on) => (on ? calculateThis(field) : stopCalculating(field))}
-      className={cn('min-w-0 p-0', small ? 'size-5 sm:size-5' : 'size-8 sm:size-8')}>
+      className="size-7 min-w-0 p-0 sm:size-7">
       <Icon
         as={Calculator}
-        className={cn(small ? 'size-3' : 'size-4', active ? 'text-primary' : 'text-muted-foreground')}
+        className={cn('size-3.5', active ? 'text-primary' : 'text-muted-foreground')}
       />
     </Toggle>
+  );
+
+  // Hangs off the pill's right edge, so the pill itself stays centered.
+  const calcButton = (field: string, active: boolean) => (
+    <View
+      pointerEvents="box-none"
+      style={{
+        position: 'absolute',
+        left: '100%',
+        top: 0,
+        bottom: 0,
+        marginLeft: 6,
+        justifyContent: 'center',
+      }}>
+      {calcToggle(field, active)}
     </View>
   );
 
@@ -408,23 +433,26 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
       return { ...all, [ctxKey]: [...next] };
     });
 
-  const displayFinal = auto === 'final' && focused !== 'final' ? fmt(result, roundHac) : finalInput;
-  const displayTarget = auto === 'target' && focused !== 'target' ? fmt(result, roundHac) : targetInput;
-
+  const displayFinal = auto === 'final' && focused !== 'final' ? fmt(result) : finalInput;
+  const displayTarget =
+    auto === 'target' && focused !== 'target' ? fmt(result) : targetInput;
 
   const classesLoading = initialLoading && !classes.length;
   const chipTerm = currentPath[currentPath.length - 1];
 
   // Mean of the terms shown, for the "→ average" pill after them.
-  const shownTermNums = activeTerms.map((_, i) => (i === auto ? parseGrade(fmt(result, roundHac)) : termNums[i]));
+  const shownTermNums = activeTerms.map((_, i) =>
+    i === auto ? parseGrade(fmt(result)) : termNums[i]
+  );
   const termsMean =
     shownTermNums.length && shownTermNums.every((v) => v !== null)
-      ? (shownTermNums as number[]).reduce((a, b) => a + (roundHac ? Math.round(b) : b), 0) / shownTermNums.length
+      ? (shownTermNums as number[]).reduce((a, b) => a + b, 0) /
+        shownTermNums.length
       : null;
-  const meanColor = gradeAndColor(fmt(termsMean, roundHac), null, hideColors).bgColor;
+  const meanColor = gradeAndColor(fmt(termsMean), null, hideColors).bgColor;
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="bg-screen flex-1">
       {header}
 
       <ScrollView
@@ -433,17 +461,14 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
         className="flex-1">
         {/* Class picker: each chip carries its current average */}
         {(classesLoading || classes.length > 0) && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+          <View className="flex-row flex-wrap gap-2 px-4">
             {classesLoading
               ? Array.from({ length: 4 }).map((_, i) => (
-                  <View key={i} className="h-10 w-32 rounded-lg border border-border" />
+                  <View key={i} className="border-border h-10 w-32 rounded-lg border" />
                 ))
               : classes.map((c) => {
-                  const avg = (byTerm[chipTerm]?.[c.course] ?? c.average) as string | number | undefined;
+                  const avg = (byTerm[chipTerm]?.[c.course] ?? c.average) as
+                    string | number | undefined;
                   const { grade, bgColor } = gradeAndColor(avg, null, hideColors);
                   const selected = c.course === course;
                   return (
@@ -451,21 +476,26 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
                       key={c.course}
                       onPress={() => setCourse(c.course)}
                       className={cn(
-                        'flex-row items-center gap-2 rounded-lg border py-1.5 pl-3 pr-1.5 active:bg-accent',
+                        'active:bg-accent flex-row items-center gap-2 rounded-lg border py-1.5 pr-1.5 pl-3',
                         selected ? 'border-primary' : 'border-border'
                       )}>
-                      <Text className="max-w-[150px] text-sm font-medium" numberOfLines={1}>
+                      <Text className="max-w-[180px] text-sm font-medium" numberOfLines={1}>
                         {c.name || c.course}
                       </Text>
                       <View
-                        className={cn('rounded-sm px-1.5 py-0.5', bgColor.startsWith('var') && 'bg-primary')}
-                        style={bgColor.startsWith('var') ? undefined : { backgroundColor: bgColor }}>
+                        className={cn(
+                          'rounded-sm px-1.5 py-0.5',
+                          bgColor.startsWith('var') && 'bg-primary'
+                        )}
+                        style={
+                          bgColor.startsWith('var') ? undefined : { backgroundColor: bgColor }
+                        }>
                         <Text className="text-xs font-semibold text-white">{grade}</Text>
                       </View>
                     </Pressable>
                   );
                 })}
-          </ScrollView>
+          </View>
         )}
 
         <View className="gap-6 px-4">
@@ -482,87 +512,109 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
           )}
 
           {/* Term pills, then their average */}
-          <View className="flex-row flex-wrap items-end justify-center gap-x-3 gap-y-4">
+          <View className="flex-row flex-wrap items-end justify-center gap-x-6 gap-y-4">
             {semester.terms.map((t) => {
               const off = excluded.has(t);
               const idx = activeTerms.indexOf(t);
               const isAuto = !off && idx === auto;
-              const value = isAuto && focused !== t ? fmt(result, roundHac) : rawTerm(t);
+              const value = isAuto && focused !== t ? fmt(result) : rawTerm(t);
               return (
-                <View key={t} className="items-center gap-1.5">
-                  <View className="h-5 flex-row items-center gap-1.5">
-                    {iconButton(
-                      off ? 'Include this term' : 'Leave this term out',
-                      () => toggleTerm(t),
-                      <Icon as={off ? Plus : X} className="size-3.5 text-muted-foreground" />,
-                      !off && activeTerms.length <= 1
-                    )}
-                    <Text
-                      className={cn(
-                        'text-xs font-medium',
-                        isAuto ? 'text-primary' : 'text-muted-foreground',
-                        off && 'line-through opacity-40'
-                      )}>
-                      {termLabel(t)}
-                    </Text>
-                    {semester.id !== MANUAL_SEMESTER.id &&
-                      iconButton(
-                        'Refetch this term',
-                        () => refetchTerm(t),
-                        loadingTerms[t] ? (
-                          <ActivityIndicator size="small" style={{ transform: [{ scale: 0.6 }] }} />
-                        ) : (
-                          <Icon as={RefreshCw} className="size-3 text-muted-foreground" />
-                        ),
-                        off || !!loadingTerms[t]
+                <View key={t} className="flex-row items-end gap-1.5">
+                  <View className="items-center gap-1.5">
+                    <View className="h-5 flex-row items-center gap-1.5">
+                      {iconButton(
+                        off ? 'Include this term' : 'Leave this term out',
+                        () => toggleTerm(t),
+                        <Icon as={off ? Plus : X} className="text-muted-foreground size-3.5" />,
+                        !off && activeTerms.length <= 1
                       )}
-                    {!off && calcButton(t, isAuto, true)}
+                      <Text
+                        className={cn(
+                          'text-xs font-medium',
+                          isAuto ? 'text-primary' : 'text-muted-foreground',
+                          off && 'line-through opacity-40'
+                        )}>
+                        {termLabel(t)}
+                      </Text>
+                      {semester.id !== MANUAL_SEMESTER.id &&
+                        iconButton(
+                          'Refetch this term',
+                          () => refetchTerm(t),
+                          loadingTerms[t] ? (
+                            <ActivityIndicator
+                              size="small"
+                              style={{ transform: [{ scale: 0.6 }] }}
+                            />
+                          ) : (
+                            <Icon as={RefreshCw} className="text-muted-foreground size-3" />
+                          ),
+                          off || !!loadingTerms[t]
+                        )}
+                    </View>
+                    <View className={cn(off && 'opacity-40')}>
+                      <GradePillInput
+                        accessibilityLabel={termLabel(t)}
+                        value={value}
+                        editable={!off}
+                        loading={isLoading(t)}
+                        computed={isAuto}
+                        placeholder={
+                          isAuto && focused === t ? fmt(result) || '···' : '···'
+                        }
+                        color={termColor(value || (isAuto ? fmt(result) : ''), isAuto)}
+                        onFocus={() => setFocused(t)}
+                        onBlur={() => setFocused(null)}
+                        onChange={(v) => setOverrides((p) => ({ ...p, [t]: v }))}
+                      />
+                    </View>
                   </View>
-                  <View className={cn(off && 'opacity-40')}>
-                  <GradePillInput
-                    accessibilityLabel={termLabel(t)}
-                    value={value}
-                    editable={!off}
-                    loading={isLoading(t)}
-                    computed={isAuto}
-                    placeholder={isAuto && focused === t ? fmt(result, roundHac) || '···' : '···'}
-                    color={termColor(value || (isAuto ? fmt(result, roundHac) : ''), isAuto)}
-                    onFocus={() => setFocused(t)}
-                    onBlur={() => setFocused(null)}
-                    onChange={(v) => setOverrides((p) => ({ ...p, [t]: v }))}
-                  />
-                  </View>
+                  {/* Beside the pill; the slot stays when the term is left out. */}
+                  <View className="h-11 w-7 justify-center">{!off && calcToggle(t, isAuto)}</View>
                 </View>
               );
             })}
 
-            <View className="h-10 justify-center">
-              <Icon as={ArrowRight} className="size-5 text-muted-foreground" />
-            </View>
-
-            <View className="items-center gap-1.5">
-              <View className="h-5 justify-center">
-                <Text className="text-xs font-medium text-muted-foreground">Average</Text>
+            {/* One unit, so the arrow never wraps away from the average. */}
+            <View className="flex-row items-end gap-6">
+              <View className="h-11 justify-center">
+                <Icon as={ArrowRight} className="text-muted-foreground size-5" />
               </View>
-              <View
-                className={cn('h-10 w-[92px] items-center justify-center rounded-md', meanColor.startsWith('var') && 'bg-primary')}
-                style={meanColor.startsWith('var') ? undefined : { backgroundColor: meanColor }}>
-                <Text className="text-[21px] font-semibold text-white">{fmt(termsMean, roundHac) || '···'}</Text>
+
+              <View className="items-center gap-1.5">
+                <View className="h-5 justify-center">
+                  <Text className="text-muted-foreground text-xs font-medium">Average</Text>
+                </View>
+                <View
+                  className={cn(
+                    'h-11 w-[96px] items-center justify-center rounded-md',
+                    meanColor.startsWith('var') && 'bg-primary'
+                  )}
+                  style={meanColor.startsWith('var') ? undefined : { backgroundColor: meanColor }}>
+                  <Text className="text-[22px] font-semibold text-white">
+                    {fmt(termsMean) || '···'}
+                  </Text>
+                </View>
               </View>
             </View>
           </View>
 
           {/* Calculate */}
           <View className="gap-6">
-            <Pressable onPress={() => setExempt((v) => !v)} className="flex-row items-center justify-between">
-              <Text className="font-medium">Exempting</Text>
+            <Pressable
+              onPress={() => setExempt((v) => !v)}
+              className="flex-row items-center gap-2 self-start">
               <Switch checked={exempt} onCheckedChange={setExempt} />
+              <Text className="font-medium">Exempting</Text>
             </Pressable>
 
             {!exempt && (
               <View className="items-center gap-1.5">
                 <View className="h-5 flex-row items-center gap-1">
-                  <Text className={cn('text-xs font-medium', auto === 'final' ? 'text-primary' : 'text-muted-foreground')}>
+                  <Text
+                    className={cn(
+                      'text-xs font-medium',
+                      auto === 'final' ? 'text-primary' : 'text-muted-foreground'
+                    )}>
                     Final
                   </Text>
                   <TextInput
@@ -572,24 +624,29 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
                     keyboardType="decimal-pad"
                     selectTextOnFocus
                     textAlign="center"
+                    style={{ textAlign: 'center' }}
                     className={cn(
-                      'h-5 w-8 rounded border p-0 text-xs text-foreground',
+                      'text-foreground h-5 w-8 rounded border p-0 text-xs font-normal',
                       weightValid ? 'border-border' : 'border-destructive text-destructive'
                     )}
                   />
-                  <Text className="text-xs font-medium text-muted-foreground">% weight</Text>
+                  <Text className="text-muted-foreground text-xs font-medium">% weight</Text>
                 </View>
                 <View>
                   <GradePillInput
                     accessibilityLabel="Final exam grade"
                     value={displayFinal}
                     computed={auto === 'final'}
-                    placeholder={auto === 'final' && focused === 'final' ? fmt(result, roundHac) || '···' : '···'}
+                    placeholder={
+                      auto === 'final' && focused === 'final'
+                        ? fmt(result) || '···'
+                        : '···'
+                    }
                     color={
-                    auto === 'final'
-                      ? neededColor(displayFinal || fmt(result, roundHac))
-                      : pillColor(displayFinal, false)
-                  }
+                      auto === 'final'
+                        ? neededColor(displayFinal || fmt(result))
+                        : pillColor(displayFinal, false)
+                    }
                     onFocus={() => focusAuto('final')}
                     onBlur={() => setFocused(null)}
                     onChange={(v) => {
@@ -605,7 +662,11 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
             {/* Semester average, with A/B/C goal shortcuts */}
             <View className="items-center gap-2">
               <View className="h-7 flex-row items-center gap-2">
-                <Text className={cn('text-sm font-medium', auto === 'target' ? 'text-primary' : 'text-muted-foreground')}>
+                <Text
+                  className={cn(
+                    'text-sm font-medium',
+                    auto === 'target' ? 'text-primary' : 'text-muted-foreground'
+                  )}>
                   Semester Average
                 </Text>
                 {LETTER_TARGETS.map((l) => {
@@ -635,8 +696,14 @@ export function FinalExamModern({ header }: { header: React.ReactNode }) {
                   accessibilityLabel="Semester average"
                   value={displayTarget}
                   computed={auto === 'target'}
-                  placeholder={auto === 'target' && focused === 'target' ? fmt(result, roundHac) || '···' : '···'}
-                  color={roundedColor(displayTarget || (auto === 'target' ? fmt(result, roundHac) : ''))}
+                  placeholder={
+                    auto === 'target' && focused === 'target'
+                      ? fmt(result) || '···'
+                      : '···'
+                  }
+                  color={roundedColor(
+                    displayTarget || (auto === 'target' ? fmt(result) : '')
+                  )}
                   onFocus={() => focusAuto('target')}
                   onBlur={() => setFocused(null)}
                   onChange={(v) => {

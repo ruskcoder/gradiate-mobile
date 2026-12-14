@@ -1,15 +1,15 @@
-// app/settings.tsx
-import * as React from 'react';
-import { View, ScrollView, Pressable, Alert, Share, Linking, Platform } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
-import { Text } from '~/components/ui/text';
-import { Icon } from '~/components/ui/icon';
-import { Switch } from '~/components/ui/switch';
-import { Separator } from '~/components/ui/separator';
-import { Input } from '~/components/ui/input';
-import { Avatar, AvatarFallback, AvatarImage } from '~/components/ui/avatar';
+import { GlassView } from '@/components/ui/glass-card';
+import { GradesItem } from '~/components/custom/grades-item';
+import { ColorThemePicker } from '~/components/custom/color-theme-picker';
+import { PrivacyPinSettings } from '~/components/custom/pin-gate';
+import {
+  ChoiceTabs,
+  SettingRow,
+  SettingsCard,
+  SwatchGrid,
+  WallpaperSwatch,
+} from '~/components/custom/settings-ui';
+import { WallpaperProcessor } from '~/components/custom/wallpaper-processor';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,127 +19,87 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '~/components/ui/alert-dialog';
+import { Avatar, AvatarFallback, AvatarImage } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
+import { Icon } from '~/components/ui/icon';
+import { Input } from '~/components/ui/input';
 import {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { ToggleGroup, ToggleGroupItem, ToggleGroupIcon } from '~/components/ui/toggle-group';
-import { ColorThemePicker } from '~/components/custom/color-theme-picker';
+} from '~/components/ui/select';
+import { Slider } from '~/components/ui/slider';
+import { Switch } from '~/components/ui/switch';
+import { Text } from '~/components/ui/text';
+import { useAppSettings, type GradesView, type NumberDisplay } from '~/lib/app-settings';
+import { buildBackup, restoreBackup } from '~/lib/backup';
+import { APP_NAME, PLATFORM_MAPPING } from '~/lib/constants';
+import { useIsGlass } from '~/lib/glass';
+import { syncMissingTodos } from '~/lib/grade-alerts';
+import { describeGradeCheckLog, readGradeCheckLog } from '~/lib/grade-check-log';
+import { canRenderGradeImage } from '~/lib/grade-notification-image';
+import { sendTestGradeNotification } from '~/lib/grades-notifications-task';
+import { useCurrentUser, useStore } from '~/lib/store';
+import { type ThemeMode } from '~/lib/theme-mode-storage';
+import { useColorScheme } from '~/lib/useColorScheme';
+import { LargeTitleSpace, TopBar } from '@/components/custom/collapsing-header';
+import { useCollapseOnScroll } from '@/lib/collapse-on-scroll';
+import { cn } from '~/lib/utils';
 import {
-  ChevronRight,
-  Bell,
-  Sun,
-  Moon,
-  SmartphoneIcon,
-  Palette,
-  HelpCircle,
-  LogOut,
-  User,
-  LayoutGrid,
-  Droplets,
-  Type,
-  Hash,
-  Camera,
-  Sparkles,
-  Image as ImageIcon,
-  BellRing,
-  History,
-  BatteryWarning,
-  ListPlus,
-  Share2,
-  Copy,
-  ClipboardPaste,
-  Eraser,
-  Home,
-  Lock,
-  Trash2,
-} from 'lucide-react-native';
+  deleteWallpaper,
+  saveWallpaper,
+  useSavedWallpaper,
+  type SavedWallpaper,
+} from '~/lib/wallpaper';
+import { DEFAULT_WALLPAPER, WALLPAPER_PRESETS } from '~/lib/wallpaper-presets';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
-import { buildBackup, restoreBackup } from '~/lib/backup';
-import { PrivacyPinDialog } from '~/components/custom/pin-gate';
-import { syncMissingTodos } from '~/lib/grade-alerts';
-import { useAppSettings, type NumberDisplay } from '~/lib/app-settings';
-import { sendTestGradeNotification } from '~/lib/grades-notifications-task';
-import { canRenderGradeImage } from '~/lib/grade-notification-image';
-import { describeGradeCheckLog, readGradeCheckLog } from '~/lib/grade-check-log';
-import { useColorScheme } from '~/lib/useColorScheme';
-import { useCurrentUser, useStore } from '~/lib/store';
-import { PLATFORM_MAPPING } from '~/lib/constants';
-import { type ThemeMode } from '~/lib/theme-mode-storage';
-import { cn } from '~/lib/utils';
+import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
+import {
+  Archive,
+  ArrowUpRight,
+  Bell,
+  Camera,
+  Database,
+  Heart,
+  ImagePlus,
+  LayoutGrid,
+  Lock,
+  LogOut,
+  Moon,
+  Palette,
+  SlidersHorizontal,
+  SmartphoneIcon,
+  Sparkles,
+  Sun,
+} from 'lucide-react-native';
+import * as React from 'react';
+import { Alert, Image, Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-// ── Types ──────────────────────────────────────────────────────────────────────
+// Which cards are open is remembered between visits.
+const OPEN_SECTIONS_KEY = 'gradiate-settings-open';
 
-interface SettingsRowProps {
-  icon: React.ReactNode;
-  label: string;
-  onPress?: () => void;
-  right?: React.ReactNode;
-  destructive?: boolean;
-}
+const GRADES_VIEW_OPTIONS: { value: GradesView; label: string }[] = [
+  { value: 'list', label: 'List' },
+  { value: 'card', label: 'Cards' },
+];
 
-interface SettingsSectionProps {
-  title?: string;
-  children: React.ReactNode;
-}
+const NUMBER_DISPLAY_OPTIONS: { value: NumberDisplay; label: string }[] = [
+  { value: 'decimal', label: 'Decimal (96.6)' },
+  { value: 'rounded', label: 'Rounded (97)' },
+  { value: 'letter', label: 'Letter (A)' },
+  { value: 'letter+', label: 'Letter+ (A+)' },
+];
 
-// ── Components ─────────────────────────────────────────────────────────────────
-
-function SettingsRow({ icon, label, onPress, right, destructive = false }: SettingsRowProps) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress && !right}
-      className='flex-row items-center px-4 py-3 active:opacity-70'
-    >
-      <View className='mr-3 h-8 w-8 items-center justify-center rounded-md bg-muted'>
-        {icon}
-      </View>
-
-      <Text
-        className={cn(
-          'flex-1 text-base font-medium',
-          destructive && 'text-destructive'
-        )}
-      >
-        {label}
-      </Text>
-
-      {right ?? (onPress && (
-        <Icon as={ChevronRight} className='size-[18px] text-muted-foreground' />
-      ))}
-    </Pressable>
-  );
-}
-
-function SettingsSection({ title, children }: SettingsSectionProps) {
-  return (
-    <View className='mb-6'>
-      {title && (
-        <Text className='mb-1 px-4 text-xs font-semibold uppercase tracking-widest text-muted-foreground'>
-          {title}
-        </Text>
-      )}
-      <View className='overflow-hidden rounded-xl border border-border bg-card'>
-        {React.Children.map(children, (child, i) => (
-          <>
-            {i > 0 && <Separator />}
-            {child}
-          </>
-        ))}
-      </View>
-    </View>
-  );
-}
+const DEFAULT_PAGE_OPTIONS: { value: 'dashboard' | 'grades'; label: string }[] = [
+  { value: 'dashboard', label: 'Dashboard' },
+  { value: 'grades', label: 'Grades' },
+];
 
 function getInitials(name: string) {
   const trimmed = name.trim();
@@ -148,11 +108,268 @@ function getInitials(name: string) {
   return (words[0][0] + (words[1]?.[0] ?? '')).toUpperCase();
 }
 
+/** A row whose control is a dropdown. */
+function SelectRow<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  const selected = options.find((o) => o.value === value) ?? options[0];
+  return (
+    <SettingRow label={label}>
+      <Select value={selected} onValueChange={(option) => option && onChange(option.value as T)}>
+        <SelectTrigger className="w-40">
+          <SelectValue placeholder={label} />
+        </SelectTrigger>
+        <SelectContent className="w-40">
+          {options.map((o) => (
+            <SelectItem key={o.value} value={o.value} label={o.label} />
+          ))}
+        </SelectContent>
+      </Select>
+    </SettingRow>
+  );
+}
+
+/** A row whose control is a switch. */
+function SwitchRow({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <SettingRow label={label} onPress={() => onChange(!checked)}>
+      <Switch checked={checked} onCheckedChange={onChange} accessibilityLabel={label} />
+    </SettingRow>
+  );
+}
+
+/** Background dim (%). Saved once the thumb rests: each save rewrites the whole store. */
+function DimSlider() {
+  const saved = useCurrentUser()?.wallpaperDim ?? 20;
+  const changeUserData = useStore((s) => s.changeUserData);
+  // The value being dragged to, until it is saved.
+  const [draft, setDraft] = React.useState<number | null>(null);
+  const value = draft ?? saved;
+
+  React.useEffect(() => {
+    if (draft === null) return;
+    const timer = setTimeout(() => {
+      changeUserData('wallpaperDim', draft);
+      setDraft(null);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [draft, changeUserData]);
+
+  return (
+    <View className="gap-2">
+      <View className="flex-row justify-between">
+        <Text className="text-sm font-medium">Background dim</Text>
+        <Text className="text-sm text-muted-foreground">{value}%</Text>
+      </View>
+      <Slider min={0} max={90} step={1} value={[value]} onValueChange={([v]) => setDraft(v)} />
+    </View>
+  );
+}
+
+/** The wallpaper grid, with the user's own image as the last choice. */
+function WallpaperPicker() {
+  const user = useCurrentUser();
+  const changeUserData = useStore((s) => s.changeUserData);
+  const saved = useSavedWallpaper(user);
+  // The picked image while it is being processed.
+  const [picked, setPicked] = React.useState<string | null>(null);
+  if (!user) return null;
+
+  const choice = user.wallpaperPreset ?? DEFAULT_WALLPAPER;
+  const hasWallpaper = !!user.wallpaperVersion;
+  const busy = picked !== null;
+
+  const pickImage = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.6,
+        base64: true,
+      });
+      const base64 = result.canceled ? null : result.assets[0]?.base64;
+      if (base64) setPicked(base64);
+    } catch (e) {
+      Alert.alert('Could not open that image', e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const fail = (message: string) => {
+    setPicked(null);
+    Alert.alert('Could not save wallpaper', message);
+  };
+
+  const save = async (wallpaper: SavedWallpaper) => {
+    try {
+      const version = await saveWallpaper(user, wallpaper);
+      changeUserData('wallpaperSeed', wallpaper.seed);
+      changeUserData('wallpaperVersion', version);
+      changeUserData('wallpaperPreset', 'custom');
+      setPicked(null);
+    } catch (e) {
+      fail(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const remove = async () => {
+    // A failed delete leaves an unused image behind; clearing the version still hides it.
+    await deleteWallpaper(user).catch(() => {});
+    changeUserData('wallpaperVersion', 0);
+    changeUserData('wallpaperSeed', '');
+    if (choice === 'custom') changeUserData('wallpaperPreset', DEFAULT_WALLPAPER);
+  };
+
+  return (
+    <View className={cn('gap-2', choice === 'theme' && 'opacity-60')}>
+      <Text className="text-sm font-medium">Wallpaper</Text>
+      <SwatchGrid>
+        {WALLPAPER_PRESETS.map((preset) => (
+          <WallpaperSwatch
+            key={preset.id}
+            label={preset.name}
+            preset={preset}
+            selected={choice === preset.id}
+            onPress={() => changeUserData('wallpaperPreset', preset.id)}
+          />
+        ))}
+        <WallpaperSwatch
+          label={busy ? 'Saving…' : hasWallpaper ? 'Your image' : 'Upload'}
+          selected={choice === 'custom' && hasWallpaper}
+          disabled={busy}
+          onPress={() => {
+            if (hasWallpaper && choice !== 'custom') changeUserData('wallpaperPreset', 'custom');
+            else void pickImage();
+          }}>
+          {hasWallpaper ? (
+            saved && (
+              <Image
+                source={{ uri: saved.preview }}
+                resizeMode="cover"
+                style={{ width: '100%', height: '100%' }}
+              />
+            )
+          ) : (
+            <View className="h-full items-center justify-center bg-muted">
+              <Icon as={ImagePlus} className="size-6 text-muted-foreground" />
+            </View>
+          )}
+        </WallpaperSwatch>
+      </SwatchGrid>
+      {hasWallpaper && (
+        <View className="flex-row gap-2">
+          <Button variant="outline" size="sm" disabled={busy} onPress={() => void pickImage()}>
+            <Text>Change image</Text>
+          </Button>
+          <Button variant="outline" size="sm" disabled={busy} onPress={() => void remove()}>
+            <Text>Remove image</Text>
+          </Button>
+        </View>
+      )}
+      {picked && (
+        <WallpaperProcessor base64={picked} onDone={(w) => void save(w)} onError={fail} />
+      )}
+    </View>
+  );
+}
+
+function SponsorLink({ url, label }: { url: string; label: string }) {
+  return (
+    <Pressable
+      onPress={() => void Linking.openURL(url)}
+      accessibilityRole="link"
+      className="flex-row items-center gap-1 self-start active:opacity-80">
+      <Text className="text-sm text-primary underline">{label}</Text>
+      <Icon as={ArrowUpRight} className="size-3.5 text-primary" />
+    </Pressable>
+  );
+}
+
+function Credits() {
+  return (
+    <>
+      <Text className="text-sm text-muted-foreground">
+        {APP_NAME} is built by{' '}
+        <Text
+          className="text-sm text-muted-foreground underline"
+          onPress={() => void Linking.openURL('https://github.com/ruskcoder')}>
+          @ruskcoder
+        </Text>
+        , with support from our partners.
+      </Text>
+      <View className="gap-2">
+        <Text className="text-xs font-semibold uppercase tracking-wider text-[#5b6472] dark:text-[#c3cad4]">
+          Platinum Sponsor
+        </Text>
+        <View className="gap-4 rounded-2xl border border-border p-4">
+          <View className="rounded-xl bg-white px-6 py-5">
+            <Image
+              source={require('~/assets/images/sponsors/remedy-roofing.png')}
+              accessibilityLabel="Remedy Roofing logo"
+              resizeMode="contain"
+              style={{ width: '100%', height: undefined, aspectRatio: 1200 / 280 }}
+            />
+          </View>
+          <View>
+            <Text className="text-lg font-semibold">Remedy Roofing</Text>
+            <Text className="text-sm text-muted-foreground">
+              Residential and commercial roofing and Jellyfish Lighting across Texas since 2005.
+            </Text>
+            <SponsorLink url="https://remedyroofing.com/" label="remedyroofing.com" />
+          </View>
+        </View>
+      </View>
+      <View className="gap-2">
+        <Text className="text-xs font-semibold uppercase tracking-wider text-[#8a5a2b] dark:text-[#e8b98a]">
+          Bronze Sponsor
+        </Text>
+        <View className="flex-row items-center gap-3 rounded-2xl border border-border px-4 py-3">
+          <View className="h-14 w-16 rounded-md bg-white p-1">
+            <Image
+              source={require('~/assets/images/sponsors/aspen-tennis-academy.png')}
+              accessibilityLabel="Aspen Tennis Academy logo"
+              resizeMode="contain"
+              style={{ width: '100%', height: '100%' }}
+            />
+          </View>
+          <View className="flex-1">
+            <Text className="font-medium">Aspen Tennis Academy</Text>
+            <Text className="text-sm text-muted-foreground">
+              Tennis classes in Fulshear, Texas!
+            </Text>
+            <SponsorLink
+              url="https://www.aspentennisacademy.com/"
+              label="aspentennisacademy.com"
+            />
+          </View>
+        </View>
+      </View>
+    </>
+  );
+}
+
 // ── Screen ─────────────────────────────────────────────────────────────────────
+
+type Confirmation = 'glass' | 'history' | 'wipe' | 'signOut';
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
-  const { setColorScheme } = useColorScheme();
+  const { scrollY, scrollProps } = useCollapseOnScroll();
+  const { setColorScheme, isDarkColorScheme } = useColorScheme();
   const {
     tabBarIndicatorEnabled,
     setTabBarIndicatorEnabled,
@@ -160,19 +377,38 @@ export default function SettingsScreen() {
     setGradesView,
     hideColors,
     setHideColors,
-    showPageTitles,
-    setShowPageTitles,
     animationsEnabled,
     setAnimationsEnabled,
     notificationsEnabled,
     setNotificationsEnabled,
     gradeImageNotifications,
     setGradeImageNotifications,
-    numberDisplaySetting: numberDisplay,
+    numberDisplay,
     setNumberDisplay,
-    roundLikeHac,
-    setRoundLikeHac,
   } = useAppSettings();
+
+  const [openSections, setOpenSections] = React.useState<Record<string, boolean>>({
+    appearance: true,
+  });
+  React.useEffect(() => {
+    AsyncStorage.getItem(OPEN_SECTIONS_KEY)
+      .then((raw) => raw && setOpenSections(JSON.parse(raw)))
+      .catch(() => {});
+  }, []);
+  const section = (id: string) => ({
+    open: !!openSections[id],
+    onOpenChange: (open: boolean) => {
+      const next = { ...openSections, [id]: open };
+      setOpenSections(next);
+      AsyncStorage.setItem(OPEN_SECTIONS_KEY, JSON.stringify(next)).catch(() => {});
+    },
+  });
+
+  const [confirming, setConfirming] = React.useState<Confirmation | null>(null);
+  const confirmProps = (id: Confirmation) => ({
+    open: confirming === id,
+    onOpenChange: (open: boolean) => setConfirming(open ? id : null),
+  });
 
   const [sendingTest, setSendingTest] = React.useState(false);
 
@@ -228,12 +464,10 @@ export default function SettingsScreen() {
   }
 
   const user = useCurrentUser();
+  const isGlass = useIsGlass();
   const removeUser = useStore((s) => s.removeUser);
   const changeUserData = useStore((s) => s.changeUserData);
   const currentUserIndex = useStore((s) => s.currentUserIndex);
-
-  const changeAlerts = user?.changeAlerts !== false;
-  const autoTodoFromMissing = !!user?.autoTodoFromMissing;
 
   function toggleAutoTodo(value: boolean) {
     changeUserData('autoTodoFromMissing', value);
@@ -280,53 +514,14 @@ export default function SettingsScreen() {
     );
   }
 
-  const defaultPage = user?.defaultPage ?? 'grades';
-  const [pinOpen, setPinOpen] = React.useState(false);
-  const DEFAULT_PAGE_OPTIONS: { value: 'dashboard' | 'grades'; label: string }[] = [
-    { value: 'dashboard', label: 'Dashboard' },
-    { value: 'grades', label: 'Grades' },
-  ];
-
-  function confirmClearHistory() {
-    Alert.alert('Clear grades history?', 'This permanently deletes all stored grades history on this device.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Clear', style: 'destructive', onPress: () => useStore.getState().clearGradesStore() },
-    ]);
+  async function wipeDevice() {
+    const state = useStore.getState();
+    // removeUser also deletes each account's keystore credentials.
+    for (let i = state.users.length - 1; i >= 0; i--) useStore.getState().removeUser(i);
+    useStore.getState().setCurrentUserIndex(-1);
+    await AsyncStorage.clear();
+    router.replace('/login');
   }
-
-  function confirmWipeDevice() {
-    Alert.alert(
-      'Remove all data from this device?',
-      'Signs out every account and deletes saved passwords, grade history, to-dos and settings. Export a backup first if you want to keep them.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove everything',
-          style: 'destructive',
-          onPress: async () => {
-            const state = useStore.getState();
-            // removeUser also deletes each account's keystore credentials.
-            for (let i = state.users.length - 1; i >= 0; i--) useStore.getState().removeUser(i);
-            useStore.getState().setCurrentUserIndex(-1);
-            await AsyncStorage.clear();
-            router.replace('/login');
-          },
-        },
-      ]
-    );
-  }
-
-  const GRADES_VIEW_OPTIONS: { value: 'list' | 'card'; label: string }[] = [
-    { value: 'list', label: 'List' },
-    { value: 'card', label: 'Cards' },
-  ];
-
-  const NUMBER_DISPLAY_OPTIONS: { value: NumberDisplay; label: string; desc: string }[] = [
-    { value: 'decimal', label: 'Decimal', desc: '96.6' },
-    { value: 'rounded', label: 'Rounded', desc: '97' },
-    { value: 'letter', label: 'Letter', desc: 'A' },
-    { value: 'letter+', label: 'Letter+', desc: 'A+' },
-  ];
 
   const [editOpen, setEditOpen] = React.useState(false);
   const [editName, setEditName] = React.useState('');
@@ -360,15 +555,31 @@ export default function SettingsScreen() {
     changeUserData('avatar', editAvatar);
     setEditOpen(false);
   }
+
   // Theme mode lives on the user (like web's `changeUserData('theme', …)`);
   // the root layout re-applies it whenever it changes, but we also flip it
   // immediately here for instant feedback.
   const themeMode: ThemeMode = user?.theme ?? 'light';
 
-  function handleThemeModeChange(mode: ThemeMode) {
+  function setMode(mode: ThemeMode) {
     changeUserData('theme', mode);
     setColorScheme(mode);
   }
+
+  function chooseInterface(style: 'classic' | 'glass') {
+    if (style === 'glass' && themeMode !== 'dark') {
+      // "System" may already be showing dark; only ask when the look would change.
+      if (!isDarkColorScheme) {
+        setConfirming('glass');
+        return;
+      }
+      setMode('dark');
+    }
+    changeUserData('uiStyle', style);
+  }
+
+  const colorsFromWallpaper =
+    isGlass && (user?.wallpaperPreset ?? DEFAULT_WALLPAPER) !== 'theme';
 
   const displayName = user?.name || user?.username || 'Guest';
   const subtitle = user
@@ -376,389 +587,405 @@ export default function SettingsScreen() {
     : 'Not signed in';
 
   return (
-    <ScrollView
-      contentContainerStyle={{ paddingBottom: insets.bottom + 96 }}
-      className='flex-1 bg-background'
-    >
-      {/* Profile card */}
-      <View className='mb-6 items-center bg-card px-4 py-6'>
-        <Avatar alt='User avatar' className='mb-3 h-20 w-20'>
-          {user?.avatar ? (
-            <AvatarImage
-              source={typeof user.avatar === 'string' ? { uri: user.avatar } : user.avatar}
-            />
-          ) : null}
-          <AvatarFallback>
-            <Text className='text-2xl font-semibold'>{getInitials(displayName)}</Text>
-          </AvatarFallback>
-        </Avatar>
-        <Text className='text-xl font-bold'>{displayName}</Text>
-        <Text className='text-sm text-muted-foreground'>{subtitle}</Text>
-        <AlertDialog open={editOpen} onOpenChange={setEditOpen}>
-          <AlertDialogTrigger asChild>
-            <Button variant='outline' size='sm' className='mt-3' onPress={openEditProfile}>
-              <Text>Edit Profile</Text>
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Edit Profile</AlertDialogTitle>
-              <AlertDialogDescription>
-                Update your name and profile picture.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-
-            <View className='items-center gap-3'>
-              <Pressable onPress={pickAvatar} className='active:opacity-70'>
-                <Avatar alt='Selected avatar' className='h-20 w-20'>
-                  {editAvatar ? (
-                    <AvatarImage
-                      source={typeof editAvatar === 'string' ? { uri: editAvatar } : editAvatar}
-                    />
-                  ) : null}
-                  <AvatarFallback>
-                    <Text className='text-2xl font-semibold'>
-                      {getInitials(editName || displayName)}
-                    </Text>
-                  </AvatarFallback>
-                </Avatar>
-                <View className='absolute bottom-0 right-0 h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-primary'>
-                  <Icon as={Camera} className='size-3.5 text-primary-foreground' />
-                </View>
-              </Pressable>
-
-              <Input
-                value={editName}
-                onChangeText={setEditName}
-                placeholder='Your name'
-                className='w-full'
-                autoCapitalize='words'
-              />
+    <View className="flex-1 bg-screen">
+      <TopBar title="Settings" scrollY={scrollY} />
+      <ScrollView
+        {...scrollProps}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={{ paddingBottom: insets.bottom + 96, gap: 16 }}
+        className="flex-1 px-4">
+        {/* The negative margin offsets the gap between cards. */}
+        <LargeTitleSpace className="-mb-4" />
+        {/* Profile */}
+        <GlassView className="gap-4 rounded-3xl border border-panel-border bg-card p-5">
+          <View className="flex-row items-center gap-4">
+            <Avatar alt="User avatar" className="h-16 w-16">
+              {user?.avatar ? (
+                <AvatarImage
+                  source={typeof user.avatar === 'string' ? { uri: user.avatar } : user.avatar}
+                />
+              ) : null}
+              <AvatarFallback>
+                <Text className="text-xl font-semibold">{getInitials(displayName)}</Text>
+              </AvatarFallback>
+            </Avatar>
+            <View className="flex-1">
+              <Text className="text-xl font-bold" numberOfLines={1}>
+                {displayName}
+              </Text>
+              <Text className="text-sm text-muted-foreground" numberOfLines={1}>
+                {subtitle}
+              </Text>
             </View>
+          </View>
+          <View className="flex-row gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1 shrink px-1"
+              onPress={openEditProfile}>
+              <Text>Edit profile</Text>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1 shrink px-1"
+              onPress={() => router.push('/account' as any)}>
+              <Text>Account details</Text>
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              className="w-9 px-0"
+              accessibilityLabel="Sign out"
+              onPress={() => setConfirming('signOut')}>
+              <Icon as={LogOut} className="size-4 text-white" />
+            </Button>
+          </View>
+        </GlassView>
 
-            <AlertDialogFooter>
-              <AlertDialogCancel>
-                <Text>Cancel</Text>
-              </AlertDialogCancel>
-              <AlertDialogAction onPress={saveProfile}>
-                <Text>Save</Text>
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </View>
+        <SettingsCard
+          title="Appearance"
+          icon={Palette}
+          iconClass="text-violet-500"
+          {...section('appearance')}>
+          <View className="gap-4">
+            <ChoiceTabs
+              value={isGlass ? 'glass' : 'classic'}
+              onChange={chooseInterface}
+              options={[
+                {
+                  value: 'classic',
+                  label: 'Classic',
+                  icon: LayoutGrid,
+                  iconClass: 'text-blue-500',
+                },
+                { value: 'glass', label: 'Blur', icon: Sparkles, iconClass: 'text-fuchsia-500' },
+              ]}
+            />
+            {/* Blur is dark only. */}
+            <ChoiceTabs
+              value={isGlass ? 'dark' : themeMode}
+              onChange={setMode}
+              options={[
+                {
+                  value: 'light',
+                  label: 'Light',
+                  icon: Sun,
+                  iconClass: 'text-orange-500',
+                  disabled: isGlass,
+                },
+                { value: 'dark', label: 'Dark', icon: Moon, iconClass: 'text-indigo-500' },
+                {
+                  value: 'system',
+                  label: 'System',
+                  icon: SmartphoneIcon,
+                  iconClass: 'text-slate-500',
+                  disabled: isGlass,
+                },
+              ]}
+            />
+          </View>
 
-      <View className='px-4'>
-        {/* Preferences */}
-        <SettingsSection title='Preferences'>
-          {/* An array rather than `cond && <Row/>`: SettingsSection draws a
-              separator before every child it maps, and a `false` child still
-              gets one, leaving a stray line on iOS. An empty array maps to nothing.
-              Notifications are native-only (no background tasks on web). */}
-          {Platform.OS !== 'web'
-            ? [
-                <SettingsRow
-                  key='notifications'
-                  icon={<Icon as={Bell} className='size-4 text-primary' />}
-                  label='Notifications'
-                  onPress={() => setNotificationsEnabled(!notificationsEnabled)}
-                  right={
-                    <View pointerEvents='none'>
-                      <Switch checked={notificationsEnabled} onCheckedChange={setNotificationsEnabled} />
-                    </View>
-                  }
-                />,
-                <SettingsRow
-                  key='grade-image'
-                  icon={<Icon as={ImageIcon} className='size-4 text-primary' />}
-                  label='Grade in notification'
-                  onPress={() => toggleGradeImage(!gradeImageNotifications)}
-                  right={
-                    <View pointerEvents='none'>
-                      <Switch checked={gradeImageNotifications} onCheckedChange={toggleGradeImage} />
-                    </View>
-                  }
-                />,
-                <SettingsRow
-                  key='test-notification'
-                  icon={<Icon as={BellRing} className='size-4 text-primary' />}
-                  label={sendingTest ? 'Sending…' : 'Send test notification'}
-                  onPress={sendTestNotification}
-                />,
-                <SettingsRow
-                  key='check-history'
-                  icon={<Icon as={History} className='size-4 text-primary' />}
-                  label='Background check history'
-                  onPress={showCheckHistory}
-                />,
-              ]
-            : []}
-          {Platform.OS === 'android'
-            ? [
-                <SettingsRow
-                  key='battery'
-                  icon={<Icon as={BatteryWarning} className='size-4 text-primary' />}
-                  label='Allow background activity'
-                  onPress={openBatterySettings}
-                />,
-              ]
-            : []}
-          <SettingsRow
-            icon={<Icon as={Moon} className='size-4 text-primary' />}
-            label='Theme'
-            right={
-              <ToggleGroup
-                type='single'
-                value={themeMode}
-                onValueChange={(value) => value && handleThemeModeChange(value as ThemeMode)}
-                variant='outline'
-              >
-                <ToggleGroupItem value='light' isFirst>
-                  <ToggleGroupIcon as={Sun} />
-                </ToggleGroupItem>
-                <ToggleGroupItem value='dark'>
-                  <ToggleGroupIcon as={Moon} />
-                </ToggleGroupItem>
-                <ToggleGroupItem value='system' isLast>
-                  <ToggleGroupIcon as={SmartphoneIcon} />
-                </ToggleGroupItem>
-              </ToggleGroup>
-            }
-          />
-        </SettingsSection>
-
-        {/* Appearance */}
-        <SettingsSection title='Appearance'>
-          <View className='gap-2 p-3'>
-            <Text className='text-sm font-medium text-muted-foreground'>Color Theme</Text>
+          {isGlass && <WallpaperPicker />}
+          <View className={cn('gap-2', colorsFromWallpaper && 'opacity-60')}>
+            <Text className="text-sm font-medium">Color theme</Text>
             <ColorThemePicker />
           </View>
-          <SettingsRow
-            icon={<Icon as={Palette} className='size-4 text-primary' />}
-            label='Tab Bar Indicator'
-            onPress={() => setTabBarIndicatorEnabled(!tabBarIndicatorEnabled)}
-            right={
-              <View pointerEvents='none'>
-                <Switch checked={tabBarIndicatorEnabled} onCheckedChange={setTabBarIndicatorEnabled} />
-              </View>
-            }
-          />
-          <SettingsRow
-            icon={<Icon as={LayoutGrid} className='size-4 text-primary' />}
-            label='Grades View'
-            right={
-              <Select
-                value={{
-                  value: gradesView,
-                  label: GRADES_VIEW_OPTIONS.find((o) => o.value === gradesView)?.label ?? 'List',
-                }}
-                onValueChange={(option) =>
-                  option && setGradesView(option.value as 'list' | 'card')
-                }
-              >
-                <SelectTrigger className='w-28'>
-                  <SelectValue placeholder='View' className='text-sm text-foreground' />
-                </SelectTrigger>
-                <SelectContent>
-                  {GRADES_VIEW_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value} label={option.label} />
-                  ))}
-                </SelectContent>
-              </Select>
-            }
-          />
-          <SettingsRow
-            icon={<Icon as={Type} className='size-4 text-primary' />}
-            label='Number Display'
-            right={
-              <Select
-                value={{
-                  value: numberDisplay,
-                  label: NUMBER_DISPLAY_OPTIONS.find((o) => o.value === numberDisplay)?.label ?? 'Decimal',
-                }}
-                onValueChange={(option) =>
-                  option && setNumberDisplay(option.value as NumberDisplay)
-                }
-              >
-                <SelectTrigger className='w-28'>
-                  <SelectValue placeholder='Display' className='text-sm text-foreground' />
-                </SelectTrigger>
-                <SelectContent>
-                  {NUMBER_DISPLAY_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value} label={`${option.label} (${option.desc})`} />
-                  ))}
-                </SelectContent>
-              </Select>
-            }
-          />
-          <SettingsRow
-            icon={<Icon as={Hash} className='size-4 text-primary' />}
-            label='Round everything like HAC'
-            onPress={() => setRoundLikeHac(!roundLikeHac)}
-            right={
-              <View pointerEvents='none'>
-                <Switch checked={roundLikeHac} onCheckedChange={setRoundLikeHac} />
-              </View>
-            }
-          />
-          <SettingsRow
-            icon={<Icon as={Droplets} className='size-4 text-primary' />}
-            label='Hide grade colors'
-            onPress={() => setHideColors(!hideColors)}
-            right={
-              <View pointerEvents='none'>
-                <Switch checked={hideColors} onCheckedChange={setHideColors} />
-              </View>
-            }
-          />
-          {/* <SettingsRow
-            icon={<Icon as={Sparkles} className='size-4 text-primary' />}
-            label='Enable animations'
-            onPress={() => setAnimationsEnabled(!animationsEnabled)}
-            right={
-              <View pointerEvents='none'>
-                <Switch checked={animationsEnabled} onCheckedChange={setAnimationsEnabled} />
-              </View>
-            }
-          /> */}
-        </SettingsSection>
+          {isGlass && <DimSlider />}
 
-        {/* Grades & data */}
-        <SettingsSection title='Grades & Data'>
-          <SettingsRow
-            icon={<Icon as={Home} className='size-4 text-primary' />}
-            label='Default page'
-            right={
-              <Select
-                value={{
-                  value: defaultPage,
-                  label: DEFAULT_PAGE_OPTIONS.find((o) => o.value === defaultPage)?.label ?? 'Grades',
-                }}
-                onValueChange={(option) =>
-                  option && changeUserData('defaultPage', option.value as 'dashboard' | 'grades')
-                }
-              >
-                <SelectTrigger className='w-32'>
-                  <SelectValue placeholder='Page' className='text-sm text-foreground' />
-                </SelectTrigger>
-                <SelectContent>
-                  {DEFAULT_PAGE_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value} label={option.label} />
-                  ))}
-                </SelectContent>
-              </Select>
-            }
-          />
-          <SettingsRow
-            icon={<Icon as={Lock} className='size-4 text-primary' />}
-            label='Privacy PIN'
-            onPress={() => setPinOpen(true)}
-            right={
-              <View className='flex-row items-center gap-1'>
-                <Text className='text-sm text-muted-foreground'>{user?.privacyPinHash ? 'On' : 'Off'}</Text>
-                <Icon as={ChevronRight} className='size-[18px] text-muted-foreground' />
-              </View>
-            }
-          />
-          <SettingsRow
-            icon={<Icon as={Sparkles} className='size-4 text-primary' />}
-            label='Show grade change banner'
-            onPress={() => changeUserData('changeAlerts', !changeAlerts)}
-            right={
-              <View pointerEvents='none'>
-                <Switch checked={changeAlerts} onCheckedChange={(v) => changeUserData('changeAlerts', v)} />
-              </View>
-            }
-          />
-          <SettingsRow
-            icon={<Icon as={ListPlus} className='size-4 text-primary' />}
-            label='Add missing work to to-dos'
-            onPress={() => toggleAutoTodo(!autoTodoFromMissing)}
-            right={
-              <View pointerEvents='none'>
-                <Switch checked={autoTodoFromMissing} onCheckedChange={toggleAutoTodo} />
-              </View>
-            }
-          />
-          <SettingsRow
-            icon={<Icon as={Share2} className='size-4 text-primary' />}
-            label='Export backup'
-            onPress={exportBackup}
-          />
-          <SettingsRow
-            icon={<Icon as={Copy} className='size-4 text-primary' />}
-            label='Copy backup to clipboard'
-            onPress={copyBackup}
-          />
-          <SettingsRow
-            icon={<Icon as={ClipboardPaste} className='size-4 text-primary' />}
-            label='Restore backup from clipboard'
-            onPress={restoreFromClipboard}
-          />
-          <SettingsRow
-            icon={<Icon as={Eraser} className='size-4 text-destructive' />}
-            label='Clear grades history'
-            destructive
-            onPress={confirmClearHistory}
-          />
-          <SettingsRow
-            icon={<Icon as={Trash2} className='size-4 text-destructive' />}
-            label='Remove all data from this device'
-            destructive
-            onPress={confirmWipeDevice}
-          />
-        </SettingsSection>
+          <View className="gap-3">
+            <SelectRow
+              label="Grades view"
+              value={gradesView}
+              options={GRADES_VIEW_OPTIONS}
+              onChange={setGradesView}
+            />
+            <SelectRow
+              label="Number display"
+              value={numberDisplay}
+              options={NUMBER_DISPLAY_OPTIONS}
+              onChange={setNumberDisplay}
+            />
+            <SwitchRow label="Hide grade colors" checked={hideColors} onChange={setHideColors} />
+            <SwitchRow
+              label="Tab bar indicator"
+              checked={tabBarIndicatorEnabled}
+              onChange={setTabBarIndicatorEnabled}
+            />
+          </View>
 
-        <PrivacyPinDialog open={pinOpen} onOpenChange={setPinOpen} />
+          <View style={gradesView === 'card' ? { width: '60%' } : undefined}>
+            <GradesItem
+              courseName="Preview Course"
+              id="MATH101"
+              grade={92}
+              variant={gradesView}
+              hideColors={hideColors}
+              numberDisplay={numberDisplay}
+            />
+          </View>
+        </SettingsCard>
 
-        {/* Account */}
-        <SettingsSection title='Account'>
-          <SettingsRow
-            icon={<Icon as={User} className='size-4 text-primary' />}
-            label='Account Details'
-            onPress={() => router.push('/account' as any)}
-          />
-        </SettingsSection>
+        <SettingsCard
+          title="General"
+          icon={SlidersHorizontal}
+          iconClass="text-slate-500"
+          {...section('general')}>
+          <View className="gap-3">
+            <SelectRow
+              label="Default page"
+              value={user?.defaultPage ?? 'grades'}
+              options={DEFAULT_PAGE_OPTIONS}
+              onChange={(value) => changeUserData('defaultPage', value)}
+            />
+            <SwitchRow
+              label="Animations"
+              checked={animationsEnabled}
+              onChange={setAnimationsEnabled}
+            />
+          </View>
+        </SettingsCard>
 
-        {/* Danger zone */}
-        <SettingsSection>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <SettingsRow
-                icon={<Icon as={LogOut} className='size-4 text-destructive' />}
-                label='Sign Out'
-                destructive
-              />
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Sign out?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  You'll need to sign in again to access your account.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>
-                  <Text>Cancel</Text>
-                </AlertDialogCancel>
-                <Button
-                  variant='destructive'
-                  onPress={() => {
-                    if (currentUserIndex >= 0) removeUser(currentUserIndex);
-                    router.replace('/login');
-                  }}
-                >
-                  <Text>Sign Out</Text>
+        <SettingsCard
+          title="Alerts"
+          icon={Bell}
+          iconClass="text-amber-500"
+          {...section('alerts')}>
+          <View className="gap-3">
+            <SwitchRow
+              label="Grade change alerts"
+              checked={user?.changeAlerts !== false}
+              onChange={(value) => changeUserData('changeAlerts', value)}
+            />
+            {/* Native only: there are no background tasks on web. */}
+            {Platform.OS !== 'web' && (
+              <>
+                <SwitchRow
+                  label="Notifications"
+                  checked={notificationsEnabled}
+                  onChange={setNotificationsEnabled}
+                />
+                <SwitchRow
+                  label="Grade in notification"
+                  checked={gradeImageNotifications}
+                  onChange={toggleGradeImage}
+                />
+              </>
+            )}
+            <SwitchRow
+              label="Add missing work to todos"
+              checked={!!user?.autoTodoFromMissing}
+              onChange={toggleAutoTodo}
+            />
+          </View>
+          {Platform.OS !== 'web' && (
+            <View className="flex-row flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={sendingTest}
+                onPress={() => void sendTestNotification()}>
+                <Text>{sendingTest ? 'Sending…' : 'Send test notification'}</Text>
+              </Button>
+              <Button variant="outline" size="sm" onPress={() => void showCheckHistory()}>
+                <Text>Background check history</Text>
+              </Button>
+              {Platform.OS === 'android' && (
+                <Button variant="outline" size="sm" onPress={openBatterySettings}>
+                  <Text>Allow background activity</Text>
                 </Button>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </SettingsSection>
+              )}
+            </View>
+          )}
+        </SettingsCard>
 
-        <Text className='mt-2 text-center text-xs text-muted-foreground'>
-          Version 2.0.0
-        </Text>
-      </View>
-    </ScrollView>
+        <SettingsCard
+          title="Privacy PIN"
+          icon={Lock}
+          iconClass="text-emerald-500"
+          {...section('privacy')}>
+          <PrivacyPinSettings />
+        </SettingsCard>
+
+        <SettingsCard
+          title="Backup & Restore"
+          icon={Archive}
+          iconClass="text-sky-500"
+          {...section('backup')}>
+          <View className="flex-row flex-wrap gap-2">
+            <Button variant="outline" onPress={() => void exportBackup()}>
+              <Text>Export backup</Text>
+            </Button>
+            <Button variant="outline" onPress={() => void copyBackup()}>
+              <Text>Copy backup</Text>
+            </Button>
+            <Button variant="outline" onPress={() => void restoreFromClipboard()}>
+              <Text>Restore from clipboard</Text>
+            </Button>
+          </View>
+        </SettingsCard>
+
+        <SettingsCard
+          title="Data Management"
+          icon={Database}
+          iconClass="text-red-500"
+          {...section('data')}>
+          <View className="flex-row flex-wrap gap-2">
+            <Button variant="destructive" onPress={() => setConfirming('history')}>
+              <Text>Clear Grades History</Text>
+            </Button>
+            <Button variant="destructive" onPress={() => setConfirming('wipe')}>
+              <Text>Remove all data from this device</Text>
+            </Button>
+          </View>
+        </SettingsCard>
+
+        <SettingsCard
+          title="Credits"
+          icon={Heart}
+          iconClass="text-pink-500"
+          {...section('credits')}>
+          <Credits />
+        </SettingsCard>
+
+        <Text className="text-center text-xs text-muted-foreground">Version 2.0.0</Text>
+      </ScrollView>
+
+      <AlertDialog open={editOpen} onOpenChange={setEditOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Edit Profile</AlertDialogTitle>
+            <AlertDialogDescription>
+              Update your name and profile picture.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <View className="items-center gap-3">
+            <Pressable onPress={pickAvatar} className="active:opacity-70">
+              <Avatar alt="Selected avatar" className="h-20 w-20">
+                {editAvatar ? (
+                  <AvatarImage
+                    source={typeof editAvatar === 'string' ? { uri: editAvatar } : editAvatar}
+                  />
+                ) : null}
+                <AvatarFallback>
+                  <Text className="text-2xl font-semibold">
+                    {getInitials(editName || displayName)}
+                  </Text>
+                </AvatarFallback>
+              </Avatar>
+              <View className="absolute bottom-0 right-0 h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-primary">
+                <Icon as={Camera} className="size-3.5 text-primary-foreground" />
+              </View>
+            </Pressable>
+
+            <Input
+              value={editName}
+              onChangeText={setEditName}
+              placeholder="Your name"
+              className="w-full"
+              autoCapitalize="words"
+            />
+          </View>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              <Text>Cancel</Text>
+            </AlertDialogCancel>
+            <AlertDialogAction onPress={saveProfile}>
+              <Text>Save</Text>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog {...confirmProps('glass')}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Blur needs dark mode</AlertDialogTitle>
+            <AlertDialogDescription>
+              The blur interface only works in dark mode. Switch to dark mode to use it?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              <Text>Cancel</Text>
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onPress={() => {
+                setMode('dark');
+                changeUserData('uiStyle', 'glass');
+              }}>
+              <Text>Use dark mode</Text>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog {...confirmProps('history')}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clear Grades History?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete all stored grades history. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              <Text>Cancel</Text>
+            </AlertDialogCancel>
+            <AlertDialogAction onPress={() => useStore.getState().clearGradesStore()}>
+              <Text>Clear</Text>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog {...confirmProps('wipe')}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove all data from this device?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Signs out every account and deletes saved passwords, grade history, todos and settings
+              stored on this device. Export a backup first if you want to keep them.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              <Text>Cancel</Text>
+            </AlertDialogCancel>
+            <AlertDialogAction onPress={() => void wipeDevice()}>
+              <Text>Remove everything</Text>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog {...confirmProps('signOut')}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sign out?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You&apos;ll need to sign in again to access your account.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              <Text>Cancel</Text>
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onPress={() => {
+                if (currentUserIndex >= 0) removeUser(currentUserIndex);
+                router.replace('/login');
+              }}>
+              <Text>Sign Out</Text>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </View>
   );
 }

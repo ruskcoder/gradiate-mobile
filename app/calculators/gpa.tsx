@@ -1,3 +1,4 @@
+import { GlassView } from '@/components/ui/glass-card';
 import { PinGate } from '@/components/custom/pin-gate';
 import { ScreenHeader } from '@/components/custom/screen-header';
 import { Spinner } from '@/components/custom/spinner';
@@ -390,7 +391,7 @@ function GPACalculatorContent() {
   const courseTypeOptions = getCourseTypes();
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-screen">
       <ScreenHeader title="GPA Calculator" />
 
       {loading && (
@@ -481,9 +482,9 @@ function GPACalculatorContent() {
               {displayCourses.map((course) => {
                 const courseGPA = calculateCourseGPA(course.grade, course.type);
                 return (
-                  <View
+                  <GlassView
                     key={course.uniqueId}
-                    className="flex-row items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1.5"
+                    className="flex-row items-center gap-1.5 rounded-lg border border-panel-border bg-card px-2 py-1.5"
                     style={course.isDeleted ? { opacity: 0.55 } : undefined}>
                     {gpaType === 'unweighted' ? (
                       <View style={{ width: 64 }} className="items-center">
@@ -549,7 +550,7 @@ function GPACalculatorContent() {
                         <Icon as={Trash2} className="size-4 text-destructive" />
                       )}
                     </Button>
-                  </View>
+                  </GlassView>
                 );
               })}
             </View>

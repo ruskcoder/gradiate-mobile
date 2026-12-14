@@ -93,7 +93,7 @@ export function PinGate({ title, children }: { title: string; children: React.Re
   const [open, setOpen] = React.useState(true);
   if (!locked) return <>{children}</>;
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-screen">
       <ScreenHeader title={title} />
       <View className="flex-1 items-center justify-center gap-3 px-6">
         <Icon as={Lock} className="size-10 text-muted-foreground" />
@@ -108,14 +108,8 @@ export function PinGate({ title, children }: { title: string; children: React.Re
   );
 }
 
-/** Dialog to set, change or remove the privacy PIN. */
-export function PrivacyPinDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+/** Set, change or remove the privacy PIN (Settings → Privacy PIN). */
+export function PrivacyPinSettings() {
   const user = useCurrentUser();
   const changeUserData = useStore((s) => s.changeUserData);
   const setPrivacyUnlocked = useStore((s) => s.setPrivacyUnlocked);
@@ -123,72 +117,74 @@ export function PrivacyPinDialog({
   const [current, setCurrent] = React.useState('');
   const [next, setNext] = React.useState('');
   const [confirm, setConfirm] = React.useState('');
-  const [error, setError] = React.useState<string | null>(null);
+  const [message, setMessage] = React.useState<{ text: string; error?: boolean } | null>(null);
 
-  const close = () => {
+  const reset = () => {
     setCurrent('');
     setNext('');
     setConfirm('');
-    setError(null);
-    onOpenChange(false);
   };
+  const fail = (text: string) => setMessage({ text, error: true });
   const verify = () => !hasPin || hashPin(current) === user?.privacyPinHash;
 
   const save = () => {
-    if (!verify()) return setError('Current PIN is incorrect.');
-    if (!PIN_PATTERN.test(next)) return setError('PIN must be 4–8 digits.');
-    if (next !== confirm) return setError("PINs don't match.");
+    if (!verify()) return fail('Current PIN is incorrect.');
+    if (!PIN_PATTERN.test(next)) return fail('PIN must be 4–8 digits.');
+    if (next !== confirm) return fail("PINs don't match.");
     changeUserData('privacyPinHash', hashPin(next));
     setPrivacyUnlocked(false);
-    close();
+    reset();
+    setMessage({ text: hasPin ? 'PIN changed.' : 'PIN set. GPA, rank and transcripts are now locked.' });
   };
 
   const remove = () => {
-    if (!verify()) return setError('Current PIN is incorrect.');
+    if (!verify()) return fail('Current PIN is incorrect.');
     changeUserData('privacyPinHash', '');
-    close();
+    reset();
+    setMessage({ text: 'PIN removed.' });
   };
 
-  const field = (value: string, set: (v: string) => void, placeholder: string) => (
-    <Input
-      value={value}
-      onChangeText={(v) => {
-        set(digits(v));
-        setError(null);
-      }}
-      placeholder={placeholder}
-      keyboardType="number-pad"
-      secureTextEntry
-      maxLength={8}
-    />
+  const field = (label: string, value: string, set: (v: string) => void) => (
+    <View className="gap-1">
+      <Text className="text-sm font-medium">{label}</Text>
+      <Input
+        value={value}
+        onChangeText={(v) => {
+          set(digits(v));
+          setMessage(null);
+        }}
+        accessibilityLabel={label}
+        keyboardType="number-pad"
+        secureTextEntry
+        maxLength={8}
+        className="max-w-[180px]"
+      />
+    </View>
   );
 
   return (
-    <Dialog open={open} onOpenChange={(o) => (o ? onOpenChange(true) : close())}>
-      <DialogContent className="w-[90%]">
-        <DialogHeader>
-          <DialogTitle>Privacy PIN</DialogTitle>
-          <DialogDescription>
-            Require a PIN before GPA, rank or transcripts can be viewed. Locks again whenever you leave the app.
-          </DialogDescription>
-        </DialogHeader>
-        <View className="gap-2">
-          {hasPin && field(current, setCurrent, 'Current PIN')}
-          {field(next, setNext, hasPin ? 'New PIN' : 'PIN (4–8 digits)')}
-          {field(confirm, setConfirm, 'Confirm PIN')}
-        </View>
-        {error && <Text className="text-sm text-destructive">{error}</Text>}
-        <DialogFooter>
-          <Button onPress={save}>
-            <Text>{hasPin ? 'Change PIN' : 'Set PIN'}</Text>
+    <View className="gap-3">
+      <Text className="text-sm">
+        Status: <Text className="text-sm font-medium">{hasPin ? 'On' : 'Off'}</Text>
+      </Text>
+      {hasPin && field('Current PIN', current, setCurrent)}
+      {field(hasPin ? 'New PIN' : 'PIN (4–8 digits)', next, setNext)}
+      {field('Confirm PIN', confirm, setConfirm)}
+      <View className="flex-row gap-2">
+        <Button variant="outline" onPress={save}>
+          <Text>{hasPin ? 'Change PIN' : 'Set PIN'}</Text>
+        </Button>
+        {hasPin && (
+          <Button variant="destructive" onPress={remove}>
+            <Text>Remove PIN</Text>
           </Button>
-          {hasPin && (
-            <Button variant="destructive" onPress={remove}>
-              <Text>Remove PIN</Text>
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        )}
+      </View>
+      {message && (
+        <Text className={message.error ? 'text-sm text-destructive' : 'text-sm text-green-600'}>
+          {message.text}
+        </Text>
+      )}
+    </View>
   );
 }

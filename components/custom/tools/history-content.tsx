@@ -1,3 +1,4 @@
+import { GlassView } from '@/components/ui/glass-card';
 import { BarChart } from '@/components/custom/bar-chart';
 import { Text } from '@/components/ui/text';
 import { categoryColor } from '@/lib/grade-category-color';
@@ -41,13 +42,13 @@ export function HistoryContent({ history }: { history: CourseHistoryEntry[] }) {
 
   return (
     <View className="py-6 gap-4">
-      <View className="rounded-lg border border-border bg-card p-4">
+      <GlassView className="rounded-lg border border-panel-border bg-card p-4">
         <Text className="text-base font-semibold mb-3">Grade History</Text>
         <BarChart data={averageData} color="#3b82f6" />
-      </View>
+      </GlassView>
 
       {categoryNames.map((name) => (
-        <View key={name} className="rounded-lg border border-border bg-card p-4">
+        <GlassView key={name} className="rounded-lg border border-panel-border bg-card p-4">
           <Text className="text-base font-semibold mb-3">{name}</Text>
           <BarChart
             data={history.map((entry) => ({
@@ -56,7 +57,7 @@ export function HistoryContent({ history }: { history: CourseHistoryEntry[] }) {
             }))}
             color={categoryColor(name)}
           />
-        </View>
+        </GlassView>
       ))}
     </View>
   );

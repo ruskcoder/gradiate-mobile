@@ -1,3 +1,4 @@
+import { GlassSurface, useGlassContentClass } from '@/components/ui/glass-surface';
 import { Icon } from '@/components/ui/icon';
 import { NativeOnlyAnimatedView } from '@/components/ui/native-only-animated-view';
 import { TextClassContext } from '@/components/ui/text';
@@ -24,16 +25,26 @@ function SelectValue({
     className?: string;
   }) {
   const { value } = SelectPrimitive.useRootContext();
+  const valueClassName = cn(
+    'text-foreground line-clamp-1 flex min-w-0 flex-1 flex-row items-center gap-2 text-sm',
+    !value && 'text-muted-foreground',
+    className
+  );
+  if (Platform.OS === 'web') {
+    // Radix's Value discards `className`, so its text fell back to the page's
+    // default (black) color. Style a wrapper and let the span inherit from it.
+    return (
+      <View className={cn(valueClassName, 'block truncate')}>
+        <SelectPrimitive.Value ref={ref} {...props} />
+      </View>
+    );
+  }
   return (
     <SelectPrimitive.Value
       ref={ref}
       numberOfLines={1}
       ellipsizeMode="tail"
-      className={cn(
-        'text-foreground line-clamp-1 flex min-w-0 flex-1 flex-row items-center gap-2 text-sm',
-        !value && 'text-muted-foreground',
-        className
-      )}
+      className={valueClassName}
       {...props}
     />
   );
@@ -55,7 +66,7 @@ function SelectTrigger({
       className={cn(
         'border-input dark:bg-input/30 dark:active:bg-input/50 bg-background flex h-10 flex-row items-center justify-between gap-2 rounded-md border px-3 py-2 shadow-sm shadow-black/5 sm:h-9',
         Platform.select({
-          web: 'focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:hover:bg-input/50 w-fit whitespace-nowrap text-sm outline-none transition-[color,box-shadow] focus-visible:ring-[3px] disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:shrink-0',
+          web: 'focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:hover:bg-input/50 whitespace-nowrap text-sm outline-none transition-[color,box-shadow] focus-visible:ring-[3px] disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:shrink-0',
         }),
         props.disabled && 'opacity-50',
         size === 'sm' && 'h-8 py-2 sm:py-1.5',
@@ -80,6 +91,7 @@ function SelectContent({
     className?: string;
     portalHost?: string;
   }) {
+  const glassClass = useGlassContentClass();
   return (
     <SelectPrimitive.Portal hostName={portalHost}>
       <FullWindowOverlay>
@@ -112,6 +124,7 @@ function SelectContent({
                       props.side === 'top' && '-translate-y-1'
                     ),
                   }),
+                  glassClass,
                   className
                 )}
                 // `shadow-*` utilities don't produce an Android elevation, so
@@ -119,7 +132,8 @@ function SelectContent({
                 // it the same floating-card lift the web version has.
                 style={Platform.select({
                   native: {
-                    elevation: 8,
+                    // Android's elevation shadow would show through the glass.
+                    elevation: glassClass ? 0 : 8,
                     shadowColor: '#000',
                     shadowOpacity: 0.12,
                     shadowRadius: 12,
@@ -128,6 +142,7 @@ function SelectContent({
                 })}
                 position={position}
                 {...props}>
+                <GlassSurface className="rounded-md" />
                 <SelectScrollUpButton />
                 <SelectPrimitive.Viewport
                   className={cn(
@@ -190,7 +205,8 @@ function SelectItem({
       className={cn(
         'active:bg-accent group relative flex w-full flex-row items-center gap-2 rounded-sm py-2 pl-2 pr-8 sm:py-1.5',
         Platform.select({
-          web: 'focus:bg-accent focus:text-accent-foreground *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 cursor-default outline-none data-[disabled]:pointer-events-none [&_svg]:pointer-events-none',
+          // Text styles sit here too: Radix's ItemText discards `className`.
+          web: 'text-foreground text-sm focus:bg-accent focus:text-accent-foreground *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 cursor-default outline-none data-[disabled]:pointer-events-none [&_svg]:pointer-events-none',
         }),
         props.disabled && 'opacity-50',
         className

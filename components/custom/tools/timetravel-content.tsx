@@ -1,24 +1,14 @@
+import { GlassView } from '@/components/ui/glass-card';
 import { AssignmentCard } from '@/components/custom/assignment-card';
-import { CategoryCard } from '@/components/custom/category-card';
-import { GradeRing } from '@/components/custom/grade-ring';
+import { GradeStatsRow, RingCard } from '@/components/custom/grade-stats';
 import { Slider } from '@/components/ui/slider';
 import { Text } from '@/components/ui/text';
 import type { CourseHistoryEntry } from '@/lib/use-course-history';
 import * as React from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { formatDecimal } from '@/lib/grade-display';
 
-function chunkCategories(categories: Record<string, any>) {
-  const entries = Object.entries(categories);
-  const columns: [string, any][][] = [];
-  for (let i = 0; i < entries.length; i += 2) columns.push(entries.slice(i, i + 2));
-  return columns;
-}
-
 export function TimeTravelContent({ history }: { history: CourseHistoryEntry[] }) {
-  const { width: windowWidth } = useWindowDimensions();
-  const columnWidth = (windowWidth - 32 - 12) / 2;
-
   const [sliderValue, setSliderValue] = React.useState(Math.max(0, history.length - 1));
 
   const [prevHistory, setPrevHistory] = React.useState(history);
@@ -51,7 +41,7 @@ export function TimeTravelContent({ history }: { history: CourseHistoryEntry[] }
 
   return (
     <View className="py-6 gap-4">
-      <View className="rounded-lg border border-border bg-card p-4">
+      <GlassView className="rounded-lg border border-panel-border bg-card p-4">
         <Text className="text-center text-sm font-medium mb-3">
           {history.length > 1 ? displayedDate || 'Drag the slider to view a date' : `Viewing: ${displayedDate}`}
         </Text>
@@ -74,7 +64,7 @@ export function TimeTravelContent({ history }: { history: CourseHistoryEntry[] }
             </Text>
           </View>
         )}
-      </View>
+      </GlassView>
 
       {displayedGrade && sliderValue < history.length - 1 && (() => {
         const latest = history[history.length - 1];
@@ -103,20 +93,10 @@ export function TimeTravelContent({ history }: { history: CourseHistoryEntry[] }
 
       {displayedGrade && (
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
-            <View
-              style={{ width: columnWidth }}
-              className="items-center justify-center rounded-lg border border-border bg-card p-1">
-              <GradeRing grade={parseFloat(String(displayedGrade.average)) || 0} size={132} />
-            </View>
-            {chunkCategories(displayedGrade.categories ?? {}).map((column, idx) => (
-              <View key={idx} style={{ width: columnWidth }} className="justify-center gap-2">
-                {column.map(([name, data]) => (
-                  <CategoryCard key={name} name={name} data={data} />
-                ))}
-              </View>
-            ))}
-          </ScrollView>
+          <GradeStatsRow
+            ring={<RingCard grade={parseFloat(String(displayedGrade.average)) || 0} />}
+            categories={displayedGrade.categories ?? {}}
+          />
 
           {displayedGrade.scores && displayedGrade.scores.length > 0 && (
             <View>

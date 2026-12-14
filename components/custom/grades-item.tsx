@@ -1,8 +1,9 @@
+import { GlassPressable } from '@/components/ui/glass-card';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { formatDecimal, formatGrade } from '@/lib/grade-display';
 import * as React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useUniwind } from 'uniwind';
 import type { NumberDisplay } from '@/lib/app-settings';
 import { changeBadge } from '@/lib/insights';
@@ -190,9 +191,9 @@ export function GradesItem({
 
     return (
       <View className="relative w-full">
-      <Pressable
+      <GlassPressable
         onPress={onPress}
-        className="w-full overflow-hidden rounded-xl border border-border bg-card active:bg-accent">
+        className="w-full overflow-hidden rounded-xl border border-panel-border bg-row active:bg-accent">
         <View
           className={cn(
             'relative items-center justify-center gap-2 px-4 py-4',
@@ -220,16 +221,16 @@ export function GradesItem({
           </Text>
           <IdLine id={id} delta={change?.delta} />
         </View>
-      </Pressable>
+      </GlassPressable>
       </View>
     );
   }
 
   return (
     <View className="relative w-full">
-    <Pressable
+    <GlassPressable
       onPress={onPress}
-      className="w-full flex-row items-center justify-between rounded-xl border border-border bg-card p-3 py-2 active:bg-accent">
+      className="w-full flex-row items-center justify-between rounded-xl border border-panel-border bg-row p-3 py-2 active:bg-accent">
       <View className="mr-3 min-w-0 flex-1 gap-0.5">
         <Text className="truncate text-base font-semibold" numberOfLines={1}>
           {courseName}
@@ -248,7 +249,7 @@ export function GradesItem({
           {displayGrade}
         </Text>
       </View>
-    </Pressable>
+    </GlassPressable>
     </View>
   );
 }

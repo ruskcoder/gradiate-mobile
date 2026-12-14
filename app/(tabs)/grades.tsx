@@ -1,6 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { GradesItem } from '@/components/custom/grades-item';
 import { ReorderableList } from '@/components/custom/reorderable-list';
+import { ScreenHeader } from '@/components/custom/screen-header';
+import { RevealView } from '@/components/custom/reveal-view';
 import { Icon } from '@/components/ui/icon';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -14,12 +16,13 @@ import { useCurrentUser, useStore } from '@/lib/store';
 import { TOOL_TITLES } from '@/lib/tool-types';
 import { useLatchedValue } from '@/lib/use-latched-value';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ChevronLeft, RefreshCw } from 'lucide-react-native';
+import { RefreshCw } from 'lucide-react-native';
 import * as React from 'react';
+import { LargeTitleSpace, TopBar } from '@/components/custom/collapsing-header';
+import { useCollapseOnScroll } from '@/lib/collapse-on-scroll';
 import { BackHandler, InteractionManager, Platform, ScrollView, View } from 'react-native';
 import Animated, {
   Easing,
-  Keyframe,
   LinearTransition,
   runOnJS,
   useAnimatedStyle,
@@ -34,7 +37,6 @@ import {
   GRADES_DONE_HOLD_MS,
   GRADES_TERM_SHIFT_MS,
   LIST_REVEAL_DURATION_MS,
-  GRADES_STANDALONE_CONTENT_REVEAL_DELAY_MS,
 } from '@/lib/constants';
 
 interface Course {
@@ -67,19 +69,6 @@ const dateFormatter = new Intl.DateTimeFormat('en-US', {
   minute: '2-digit',
 });
 
-// Mirrors a single grade row's reveal (see ReorderableRow): start 16px lower at
-// opacity 0, then fade and slide up into place. Used for the standalone content
-// pieces that take the list's spot — the "Last Loaded" banner, the error text,
-// and the empty state — so they read as part of the same cascade rather than a
-// different kind of fade. Kept shorter than the row reveal so it clears the
-// way before the list cascade finishes starting.
-const CONTENT_REVEAL = new Keyframe({
-  0: { opacity: 0, transform: [{ translateY: 16 }] },
-  100: { opacity: 1, transform: [{ translateY: 0 }], easing: Easing.inOut(Easing.quad) },
-})
-  .duration(160)
-  .delay(GRADES_STANDALONE_CONTENT_REVEAL_DELAY_MS);
-
 interface GradesTermPageProps {
   active: boolean;
   isLoading: boolean;
@@ -99,8 +88,8 @@ interface GradesTermPageProps {
   gradesView: 'list' | 'card';
   hideColors: boolean;
   numberDisplay: 'decimal' | 'rounded' | 'letter' | 'letter+';
-  cardHeight: number;
-  onMeasureCardHeight: (h: number) => void;
+  itemHeight: number;
+  onMeasureItemHeight: (h: number) => void;
   onReorder: (next: Course[]) => void;
   onOpenCourse: (course: Course) => void;
   onLoadFromStorage: () => void;
@@ -132,8 +121,8 @@ function GradesTermPage({
   gradesView,
   hideColors,
   numberDisplay,
-  cardHeight,
-  onMeasureCardHeight,
+  itemHeight,
+  onMeasureItemHeight,
   onReorder,
   onOpenCourse,
   onLoadFromStorage,
@@ -335,40 +324,62 @@ function GradesTermPage({
       {showContentBlock && (
         <View>
           {!error && storageMode && (
-            <Animated.View
-              entering={animationsEnabled ? CONTENT_REVEAL : undefined}
-              className="mb-2 rounded-lg bg-muted p-3">
+            <RevealView animate={animationsEnabled} className="mb-2 rounded-lg bg-muted p-3">
               <Text className="text-sm text-muted-foreground">
                 Last Loaded: {lastLoaded ? dateFormatter.format(new Date(lastLoaded)) : ''}
               </Text>
-            </Animated.View>
+            </RevealView>
           )}
 
           {error && (
-            <Animated.Text
-              entering={animationsEnabled ? CONTENT_REVEAL : undefined}
-              className="py-6 text-center text-destructive">
-              {error}
-            </Animated.Text>
+            <RevealView animate={animationsEnabled} className="py-6">
+              <Text className="text-center text-sm text-destructive">{error}</Text>
+            </RevealView>
           )}
 
           {!error && displayedClasses.length === 0 && (
-            <Animated.Text
-              entering={animationsEnabled ? CONTENT_REVEAL : undefined}
-              className="py-6 text-center text-muted-foreground">
-              No classes to display
-            </Animated.Text>
+            <RevealView animate={animationsEnabled} className="py-6">
+              <Text className="text-center text-sm text-muted-foreground">No classes to display</Text>
+            </RevealView>
           )}
 
           {!error && displayedClasses.length > 0 && (
-            // pt-3 keeps the first row's corner star from being clipped by the scroll view.
-            <Animated.View className="pt-3" style={animationsEnabled ? contentShiftStyle : undefined}>
-              {gradesView === 'list' ? (
+            <Animated.View style={animationsEnabled ? contentShiftStyle : undefined}>
+              {/* Offscreen probe to measure a row/card's natural height, so the list
+                  below can position its absolutely-laid-out items. Measured rather
+                  than hardcoded: text metrics differ per platform, and a fixed
+                  height showed up as oversized gaps on web. */}
+              <View
+                pointerEvents="none"
+                aria-hidden
+                style={{
+                  position: 'absolute',
+                  opacity: 0,
+                  left: 0,
+                  width: gradesView === 'card' ? '48%' : '100%',
+                }}
+                onLayout={(e) => {
+                  const h = Math.round(e.nativeEvent.layout.height);
+                  if (h > 0) onMeasureItemHeight(h);
+                }}>
+                <GradesItem
+                  courseName={displayedClasses[0].name}
+                  id={displayedClasses[0].course}
+                  grade={displayedClasses[0].average}
+                  hideColors={hideColors}
+                  numberDisplay={numberDisplay}
+                  variant={gradesView}
+                />
+              </View>
+              {itemHeight > 0 && (
                 <ReorderableList
+                  key={gradesView}
                   items={displayedClasses}
                   keyExtractor={(c) => c.course}
-                  itemHeight={68}
-                  gap={8}
+                  itemHeight={itemHeight}
+                  gap={gradesView === 'card' ? 12 : 8}
+                  numColumns={gradesView === 'card' ? 2 : 1}
+                  columnGap={12}
                   animateReveal={shouldAnimateReveal}
                   revealDelayMs={GRADES_CONTENT_REVEAL_DELAY_MS}
                   revealNonce={revealNonce}
@@ -380,57 +391,11 @@ function GradesTermPage({
                       grade={course.average}
                       hideColors={hideColors}
                       numberDisplay={numberDisplay}
-                      variant="list"
+                      variant={gradesView}
                       onPress={() => !isDragging && onOpenCourse(course)}
                     />
                   )}
                 />
-              ) : (
-                <>
-                  {/* Offscreen probe to measure a card's natural height once, so the
-                      grid below can position its absolutely-laid-out rows. */}
-                  <View
-                    pointerEvents="none"
-                    style={{ position: 'absolute', opacity: 0, left: 0, width: '48%' }}
-                    onLayout={(e) => {
-                      const h = Math.round(e.nativeEvent.layout.height);
-                      if (h > 0) onMeasureCardHeight(h);
-                    }}>
-                    <GradesItem
-                      courseName={displayedClasses[0].name}
-                      id={displayedClasses[0].course}
-                      grade={displayedClasses[0].average}
-                      hideColors={hideColors}
-                      numberDisplay={numberDisplay}
-                      variant="card"
-                    />
-                  </View>
-                  {cardHeight > 0 && (
-                    <ReorderableList
-                      items={displayedClasses}
-                      keyExtractor={(c) => c.course}
-                      itemHeight={cardHeight}
-                      gap={12}
-                      numColumns={2}
-                      columnGap={12}
-                      animateReveal={shouldAnimateReveal}
-                      revealDelayMs={GRADES_CONTENT_REVEAL_DELAY_MS}
-                      revealNonce={revealNonce}
-                      onReorder={onReorder}
-                      renderItem={(course, isDragging) => (
-                        <GradesItem
-                          courseName={course.name}
-                          id={course.course}
-                          grade={course.average}
-                          hideColors={hideColors}
-                          numberDisplay={numberDisplay}
-                          variant="card"
-                          onPress={() => !isDragging && onOpenCourse(course)}
-                        />
-                      )}
-                    />
-                  )}
-                </>
               )}
             </Animated.View>
           )}
@@ -507,6 +472,7 @@ function TermPageShift({
 
 export default function Screen() {
   const insets = useSafeAreaInsets();
+  const { scrollY, scrollProps } = useCollapseOnScroll();
   const router = useRouter();
   const { gradesView, hideColors, numberDisplay, showPageTitles, animationsEnabled } = useAppSettings();
   const user = useCurrentUser();
@@ -559,11 +525,11 @@ export default function Screen() {
   const [storageModeByTerm, setStorageModeByTerm] = React.useState<Record<string, boolean>>({});
   const [lastLoadedByTerm, setLastLoadedByTerm] = React.useState<Record<string, number>>({});
   const [storageLoadPulseByTerm, setStorageLoadPulseByTerm] = React.useState<Record<string, number>>({});
-  // Measured natural height of a single grade card, used to lay out the
-  // reorderable 2-column grid. Card content is all single-line, so its height
-  // is constant regardless of column width. Shared across every term's page
-  // since card sizing doesn't vary by term.
-  const [cardHeight, setCardHeight] = React.useState(0);
+  // Measured natural height of a single grade row/card, used to lay out the
+  // reorderable list. Item content is all single-line, so its height is constant
+  // regardless of width. Shared across every term's page since item sizing
+  // doesn't vary by term.
+  const [itemHeights, setItemHeights] = React.useState({ list: 0, card: 0 });
   // Terms that have ever been selected — each gets its own permanently-mounted
   // `GradesTermPage` (see the sliding row below), exactly like a bottom-tab
   // screen staying mounted after its first visit. `currentTerm` itself is
@@ -919,7 +885,8 @@ export default function Screen() {
   const openCourse = (term: string, label: string, course: Course) => {
     // `!course.average` also refused a legitimate 0 average (and any letter
     // average), so those classes could not be opened at all.
-    if (!hasReportedAverage(course.average)) return;
+    // Notes don't depend on a grade, so any class can have them.
+    if (toolMode !== 'notes' && !hasReportedAverage(course.average)) return;
     // Opening a class marks its change badges as seen.
     useStore.getState().dismissGradeChange(`${course.course}|${course.name}`);
     if (toolMode) {
@@ -929,7 +896,7 @@ export default function Screen() {
           type: toolMode,
           id: course.course,
           name: course.name,
-          average: String(course.average),
+          average: String(course.average ?? ''),
           term: label,
         },
       });
@@ -996,46 +963,44 @@ export default function Screen() {
   }, [currentIndex, terms.length, animationsEnabled]);
 
   return (
-    <View className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-4 py-3">
-        {showPageTitles ? (
-          <Text className="text-2xl font-bold">{toolMode ? TOOL_TITLES[toolMode] : 'Grades'}</Text>
-        ) : (
-          <View />
-        )}
-        {toolMode ? (
-          <Button
-            onPress={() => {
-              setToolMode(null);
-              router.navigate('/tools' as any);
-            }}
-            size="icon"
-            variant="ghost"
-            className="rounded-full">
-            <Icon as={ChevronLeft} className="size-5" />
-          </Button>
-        ) : (
-          <Button
-            onPress={handleRefresh}
-            size="icon"
-            variant="ghost"
-            className="rounded-full"
-            disabled={isLoading}>
-            <Icon as={RefreshCw} className="size-5" />
-          </Button>
-        )}
-      </View>
+    <View className="flex-1 bg-screen">
+      {toolMode ? (
+        <ScreenHeader
+          title={showPageTitles ? TOOL_TITLES[toolMode] : ''}
+          onBack={() => {
+            setToolMode(null);
+            router.navigate('/tools' as any);
+          }}
+        />
+      ) : (
+        <TopBar
+          title="Grades"
+          scrollY={scrollY}
+          right={
+            <Button
+              onPress={handleRefresh}
+              size="icon"
+              variant="ghost"
+              className="rounded-full"
+              disabled={isLoading}>
+              <Icon as={RefreshCw} className="size-5" />
+            </Button>
+          }
+        />
+      )}
 
       <ScrollView
+        {...scrollProps}
         contentContainerStyle={{ paddingBottom: insets.bottom + 96 }}
         className="flex-1 px-4">
+        {!toolMode && <LargeTitleSpace />}
         {/* Outer relative wrapper so the initial-reveal progress overlay (below)
             can pin itself over the top of the tabs + stage without being pushed
             around when the tabs mount. */}
         <View style={{ position: 'relative' }}>
         {showTabs && (
-          <Animated.View
-            entering={animationsEnabled ? CONTENT_REVEAL : undefined}
+          <RevealView
+            animate={animationsEnabled}
             // Native only: Reanimated's web layout transition pins the element
             // `position: absolute` once it finishes, pulling the tabs out of flow
             // so the term stage slid up underneath them.
@@ -1072,7 +1037,7 @@ export default function Screen() {
                 </TabsList>
               </Tabs>
             ))}
-          </Animated.View>
+          </RevealView>
         )}
 
         {showTabs ? (
@@ -1130,8 +1095,12 @@ export default function Screen() {
                     gradesView={gradesView}
                     hideColors={hideColors}
                     numberDisplay={numberDisplay}
-                    cardHeight={cardHeight}
-                    onMeasureCardHeight={(h) => setCardHeight((prev) => (prev === h ? prev : h))}
+                    itemHeight={itemHeights[gradesView]}
+                    onMeasureItemHeight={(h) =>
+                      setItemHeights((prev) =>
+                        prev[gradesView] === h ? prev : { ...prev, [gradesView]: h }
+                      )
+                    }
                     onReorder={(next) => handleReorder(term, next)}
                     onOpenCourse={(course) => openCourse(term, label, course)}
                     onLoadFromStorage={() => handleLoadFromStorage(term)}
@@ -1147,11 +1116,9 @@ export default function Screen() {
           // between — just surface a startup failure if the very first fetch
           // errored (its own loading overlay is the "Initial reveal" block below).
           errorByTerm.initial && (
-            <Animated.Text
-              entering={animationsEnabled ? CONTENT_REVEAL : undefined}
-              className="py-6 text-center text-destructive">
-              {errorByTerm.initial}
-            </Animated.Text>
+            <RevealView animate={animationsEnabled} className="py-6">
+              <Text className="text-center text-sm text-destructive">{errorByTerm.initial}</Text>
+            </RevealView>
           )
         )}
 

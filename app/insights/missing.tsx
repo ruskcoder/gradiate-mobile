@@ -1,3 +1,4 @@
+import { GlassPressable, GlassView } from '@/components/ui/glass-card';
 import { ScreenHeader } from '@/components/custom/screen-header';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -9,7 +10,7 @@ import { useCurrentUser, useStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
 import { Check, ListPlus } from 'lucide-react-native';
 import * as React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function MissingWorkScreen() {
@@ -31,28 +32,28 @@ export default function MissingWorkScreen() {
   };
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-screen">
       <ScreenHeader title="Missing Work" />
       <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 0, paddingBottom: insets.bottom + 24, gap: 12 }}>
         <View className="flex-row gap-3">
-          <View className="flex-1 rounded-xl border border-border bg-card p-3">
+          <GlassView className="flex-1 rounded-xl border border-panel-border bg-card p-3">
             <Text className="text-xs text-muted-foreground">Assignments</Text>
             <Text className="text-3xl font-bold">{missing.length}</Text>
-          </View>
-          <View className="flex-1 rounded-xl border border-border bg-card p-3">
+          </GlassView>
+          <GlassView className="flex-1 rounded-xl border border-panel-border bg-card p-3">
             <Text className="text-xs text-muted-foreground">Points to gain</Text>
             <Text className="text-3xl font-bold text-green-600">+{totalGain.toFixed(2)}</Text>
-          </View>
+          </GlassView>
         </View>
 
-        <Pressable
+        <GlassPressable
           onPress={() => setAutoTodo(!autoTodo)}
-          className="flex-row items-center gap-3 rounded-xl border border-border bg-card p-3">
+          className="flex-row items-center gap-3 rounded-xl border border-panel-border bg-card p-3">
           <Text className="flex-1 text-sm font-medium">Automatically add missing work to my to-dos</Text>
           <View pointerEvents="none">
             <Switch checked={autoTodo} onCheckedChange={setAutoTodo} />
           </View>
-        </Pressable>
+        </GlassPressable>
 
         {missing.length === 0 ? (
           <Text className="py-8 text-center text-muted-foreground">Nothing missing in your stored grades.</Text>
@@ -62,7 +63,7 @@ export default function MissingWorkScreen() {
               const source = `missing:${m.id}`;
               const added = todoSources.has(source);
               return (
-                <View key={m.id} className="flex-row items-center gap-3 rounded-xl border border-border bg-card p-3">
+                <GlassView key={m.id} className="flex-row items-center gap-3 rounded-xl border border-panel-border bg-card p-3">
                   <View className="min-w-0 flex-1 gap-0.5">
                     <Text className="font-semibold" numberOfLines={1}>
                       {m.name}
@@ -90,7 +91,7 @@ export default function MissingWorkScreen() {
                     }>
                     <Icon as={added ? Check : ListPlus} className="size-4 text-foreground" />
                   </Button>
-                </View>
+                </GlassView>
               );
             })}
           </View>

@@ -1,7 +1,10 @@
+import { GlassBackdrop } from '@/components/custom/glass-backdrop';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useAppSettings } from '@/lib/app-settings';
+import { useIsGlass } from '@/lib/glass';
 import { useStore } from '@/lib/store';
+import { expandTabBar, tabBarCollapse } from '@/lib/collapse-on-scroll';
 import { cn } from '@/lib/utils';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { BlurView } from 'expo-blur';
@@ -9,8 +12,13 @@ import type { LucideIcon } from 'lucide-react-native';
 import { Calculator, GraduationCap, LibraryBig, Settings as SettingsIcon } from 'lucide-react-native';
 import * as React from 'react';
 import { Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, {
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUniwind } from 'uniwind';
 
 const TAB_ICONS: Record<string, LucideIcon> = {
@@ -27,28 +35,71 @@ const TAB_LABELS: Record<string, string> = {
   settings: 'Settings',
 };
 
+// The bar starts large (icon and label) and shrinks to icons only while scrolling
+// down (lib/collapse-on-scroll.ts).
+const LARGE_HEIGHT = 68;
+const SMALL_HEIGHT = 48;
+const SMALL_WIDTH = 264;
+const LABEL_HEIGHT = 18;
+const LABEL_GAP = 4;
+const BORDER_WIDTH = 1;
+const INDICATOR_INSET = 4;
+
 export function TabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { tabBarIndicatorEnabled } = useAppSettings();
+  const glass = useIsGlass();
+  const frame = useSafeAreaFrame();
   const toolMode = useStore((s) => s.toolMode);
   const { theme } = useUniwind();
   const { width: windowWidth } = useWindowDimensions();
-  const [barWidth, setBarWidth] = React.useState(windowWidth - 24);
+  const [containerWidth, setContainerWidth] = React.useState(windowWidth);
 
-  // The bar has a 1px border and react-native measures layout as border-box,
-  // so the flex tabs actually lay out inside a content area that's 2px
-  // narrower than the measured width. Using the raw width here makes the
-  // indicator's per-tab step slightly too wide, drifting ~0.5px/tab to the
-  // right and leaving the last tab visibly off-center — subtract the border.
-  const borderWidth = 1;
-  const tabWidth = (barWidth - borderWidth * 2) / state.routes.length;
-  const indicatorInset = 4;
+  const bottomGap = insets.bottom > 0 ? insets.bottom : 12;
+  const leftGap = insets.left + 12;
+  const rightGap = insets.right + 12;
+  const largeWidth = containerWidth - leftGap - rightGap;
+  const smallWidth = Math.min(SMALL_WIDTH, largeWidth);
+  const tabCount = state.routes.length;
 
-  const indicatorStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: withTiming(state.index * tabWidth + indicatorInset, { duration: 220 }) },
-    ],
+  const position = useSharedValue(state.index);
+  React.useEffect(() => {
+    position.set(withTiming(state.index, { duration: 220 }));
+  }, [position, state.index]);
+
+  const barStyle = useAnimatedStyle(() => ({
+    width: interpolate(tabBarCollapse.value, [0, 1], [largeWidth, smallWidth]),
+    height: interpolate(tabBarCollapse.value, [0, 1], [LARGE_HEIGHT, SMALL_HEIGHT]),
   }));
+
+  const indicatorStyle = useAnimatedStyle(() => {
+    const width = interpolate(tabBarCollapse.value, [0, 1], [largeWidth, smallWidth]);
+    // The tabs lay out inside the border, so leave it out or the indicator drifts.
+    const tabWidth = (width - BORDER_WIDTH * 2) / tabCount;
+    return {
+      width: tabWidth - INDICATOR_INSET * 2,
+      transform: [{ translateX: position.value * tabWidth + INDICATOR_INSET }],
+    };
+  });
+
+  const labelStyle = useAnimatedStyle(() => ({
+    // Gone by halfway, so the text isn't seen being squashed.
+    opacity: interpolate(tabBarCollapse.value, [0, 0.5], [1, 0], 'clamp'),
+    height: interpolate(tabBarCollapse.value, [0, 1], [LABEL_HEIGHT, 0]),
+    marginTop: interpolate(tabBarCollapse.value, [0, 1], [LABEL_GAP, 0]),
+  }));
+
+  // Keeps the bar's copy of the wallpaper lined up with the real one as it resizes.
+  const backdropStyle = useAnimatedStyle(() => {
+    const width = interpolate(tabBarCollapse.value, [0, 1], [largeWidth, smallWidth]);
+    const height = interpolate(tabBarCollapse.value, [0, 1], [LARGE_HEIGHT, SMALL_HEIGHT]);
+    return {
+      transform: [
+        { translateX: -(leftGap + (largeWidth - width) / 2 + BORDER_WIDTH) },
+        { translateY: -(frame.height - bottomGap - height + BORDER_WIDTH) },
+      ],
+    };
+  });
 
   // While the Grades tab is showing a Tools mode (What If / Impacts / etc.),
   // or the Tools tab was reached directly from a course page (courseId
@@ -57,21 +108,45 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   // order stays identical across renders.
   const focusedRoute = state.routes[state.index];
   const toolsFromCourse = focusedRoute.name === 'tools' && !!(focusedRoute.params as any)?.courseId;
-  if (toolMode || toolsFromCourse) return null;
+  const hidden = !!toolMode || toolsFromCourse;
+
+  // Every tab starts with the large bar.
+  React.useEffect(expandTabBar, [state.index, hidden]);
+
+  if (hidden) return null;
 
   return (
     <View
       style={{
-        paddingBottom: insets.bottom > 0 ? insets.bottom : 12,
-        paddingLeft: insets.left + 12,
-        paddingRight: insets.right + 12,
+        paddingBottom: bottomGap,
+        paddingLeft: leftGap,
+        paddingRight: rightGap,
       }}
-      className="absolute inset-x-0 bottom-0"
+      onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
+      className="absolute inset-x-0 bottom-0 items-center"
       pointerEvents="box-none">
-      <View
-        onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
+      <Animated.View
+        style={barStyle}
         className="flex-row overflow-hidden rounded-2xl border border-border shadow-lg shadow-black/10">
-        {Platform.OS === 'ios' ? (
+        {glass && Platform.OS === 'android' ? (
+          // The wallpaper itself, lined up with the one behind the bar. It is
+          // already blurred, so this looks like glass without a live blur (below).
+          <View style={StyleSheet.absoluteFill}>
+            <Animated.View
+              style={[
+                { position: 'absolute', width: frame.width, height: frame.height },
+                backdropStyle,
+              ]}>
+              <GlassBackdrop />
+            </Animated.View>
+            <View style={StyleSheet.absoluteFill} className="bg-popover" />
+          </View>
+        ) : glass ? (
+          <View style={StyleSheet.absoluteFill}>
+            <BlurView intensity={60} tint="dark" style={StyleSheet.absoluteFill} />
+            <View style={StyleSheet.absoluteFill} className="bg-popover" />
+          </View>
+        ) : Platform.OS === 'ios' ? (
           // iOS blur is a cheap native effect — safe to run over scrolling content.
           <BlurView
             intensity={80}
@@ -85,9 +160,9 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
           // themed surface reads as an intentional frosted bar and costs nothing.
           <View style={StyleSheet.absoluteFill} className="bg-card" />
         )}
-        {tabBarIndicatorEnabled && Platform.OS === 'ios' ? (
+        {tabBarIndicatorEnabled && Platform.OS === 'ios' && !glass ? (
           <Animated.View
-            style={[{ width: tabWidth - indicatorInset * 2 }, indicatorStyle]}
+            style={indicatorStyle}
             className="absolute inset-y-1 rounded-lg left-0 overflow-hidden"
             pointerEvents="none">
             <BlurView
@@ -101,8 +176,8 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
           </Animated.View>
         ) : tabBarIndicatorEnabled ? (
           <Animated.View
-            style={[{ width: tabWidth - indicatorInset * 2 }, indicatorStyle]}
-            className="absolute inset-y-1 rounded-lg left-0 bg-secondary"
+            style={indicatorStyle}
+            className={cn('absolute inset-y-1 rounded-lg left-0', glass ? 'bg-foreground/14' : 'bg-secondary')}
           />
         ) : null}
         {state.routes.map((route, index) => {
@@ -111,6 +186,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
           const label = TAB_LABELS[route.name] ?? route.name;
 
           function onPress() {
+            expandTabBar();
             const event = navigation.emit({
               type: 'tabPress',
               target: route.key,
@@ -126,22 +202,29 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
             <Pressable
               key={route.key}
               onPress={onPress}
-              className="flex-1 items-center justify-center gap-1 py-2.5 active:opacity-70">
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected: isFocused }}
+              className="flex-1 items-center justify-center active:opacity-70">
               <Icon
                 as={IconComponent}
-                className={cn('size-5', isFocused ? 'text-primary' : 'text-muted-foreground')}
+                className={cn('size-6', isFocused ? 'text-primary' : 'text-muted-foreground')}
               />
-              <Text
-                className={cn(
-                  'text-[11px] font-medium',
-                  isFocused ? 'text-primary' : 'text-muted-foreground'
-                )}>
-                {label}
-              </Text>
+              <Animated.View style={[{ overflow: 'hidden' }, labelStyle]}>
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.15}
+                  className={cn(
+                    'text-xs font-medium',
+                    isFocused ? 'text-primary' : 'text-muted-foreground'
+                  )}>
+                  {label}
+                </Text>
+              </Animated.View>
             </Pressable>
           );
         })}
-      </View>
+      </Animated.View>
     </View>
   );
 }

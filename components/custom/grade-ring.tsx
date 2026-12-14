@@ -8,7 +8,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 export function GradeRing({
   grade,
-  size = 100,
+  size = 128,
   /** Secondary label under the grade — "Overall" normally, or "From" when
    *  showing a what-if projection against the original grade. */
   label = 'Overall',
@@ -22,10 +22,12 @@ export function GradeRing({
   fromGrade?: number;
 }) {
   const { numberDisplay } = useAppSettings();
-  const strokeWidth = 14;
+  // Same proportions as the web app's ProgressCircle (a 2-unit stroke on a
+  // 20-unit box, filling completely at 101.25%).
+  const strokeWidth = size / 10;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const progress = Math.min(Math.max(grade, 0), 100) / 100;
+  const progress = Math.min(Math.max(grade, 0), 101.25) / 101.25;
   const offset = circumference * (1 - progress);
 
   const displayGrade = formatGrade(grade, numberDisplay);
@@ -40,10 +42,10 @@ export function GradeRing({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke="#e5e7eb"
+          stroke={strokeColor}
           strokeWidth={strokeWidth}
           fill="none"
-          opacity={0.3}
+          opacity={0.2}
         />
         <Circle
           cx={size / 2}
@@ -55,17 +57,16 @@ export function GradeRing({
           strokeDasharray={`${circumference} ${circumference}`}
           strokeDashoffset={offset}
           strokeLinecap="round"
-          rotation="-90"
-          origin={`${size / 2}, ${size / 2}`}
+          // Start the arc at 12 o'clock. Not `rotation`/`origin`: on web those emit
+          // an invalid `transform-origin` DOM property.
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </Svg>
       <View className="items-center">
-        <Text className="text-xl font-bold">{displayGrade}</Text>
-        <Text className="text-xs text-muted-foreground">{label}</Text>
+        <Text className="text-3xl font-medium leading-9 text-primary">{displayGrade}</Text>
+        <Text className="text-sm font-medium leading-5 text-muted-foreground">{label}</Text>
         {displayFromGrade !== undefined && (
-          <Text className="text-xs text-muted-foreground">
-            {displayFromGrade}
-          </Text>
+          <Text className="text-lg font-medium leading-6 text-primary">{displayFromGrade}</Text>
         )}
       </View>
     </View>

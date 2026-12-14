@@ -1,3 +1,4 @@
+import { GlassView } from '@/components/ui/glass-card';
 import { PinPromptDialog, usePrivacyLock } from '@/components/custom/pin-gate';
 import { ScreenHeader } from '@/components/custom/screen-header';
 import { Button } from '@/components/ui/button';
@@ -54,7 +55,7 @@ function Widget({
   children: React.ReactNode;
 }) {
   return (
-    <View className="gap-3 rounded-xl border border-border bg-card p-4">
+    <GlassView className="gap-3 rounded-xl border border-panel-border bg-card p-4">
       <View className="flex-row items-center justify-between gap-2">
         <View className="flex-row items-center gap-2">
           <Icon as={icon} className="size-5 text-muted-foreground" />
@@ -63,7 +64,7 @@ function Widget({
         {action}
       </View>
       {children}
-    </View>
+    </GlassView>
   );
 }
 
@@ -553,7 +554,7 @@ export default function OverviewScreen() {
     ]);
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-screen">
       <ScreenHeader
         title="Dashboard"
         right={

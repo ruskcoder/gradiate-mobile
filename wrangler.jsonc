@@ -1,0 +1,19 @@
+// The installable web version (PWA) on Cloudflare: a static-assets-only Worker,
+// like gradiate-web. `npm run deploy:web` builds and publishes it. To deploy from
+// GitHub instead, the build command is `npm run build:web` and the deploy command
+// `npx wrangler deploy`.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "gradiate-mobile-web",
+  "compatibility_date": "2026-09-01",
+  "assets": {
+    "directory": "./dist",
+    // App routes get index.html; a missing script stays a 404.
+    "not_found_handling": "single-page-application"
+  }
+  // After checking the workers.dev URL, serve the real hostnames from here:
+  // ,"routes": [
+  //   { "pattern": "mobile.gradiate.app", "custom_domain": true },
+  //   { "pattern": "mobile.gradexis.app", "custom_domain": true }
+  // ]
+}

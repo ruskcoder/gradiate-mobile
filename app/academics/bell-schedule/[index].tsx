@@ -21,14 +21,14 @@ export default function BellScheduleViewScreen() {
 
   if (!schedule) {
     return (
-      <View className="flex-1 bg-background">
+      <View className="flex-1 bg-screen">
         <ScreenHeader title="Bell Schedule" />
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-screen">
       <ScreenHeader
         title={schedule.name}
         right={

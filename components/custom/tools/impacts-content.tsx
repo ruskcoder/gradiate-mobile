@@ -1,12 +1,12 @@
+import { GlassView } from '@/components/ui/glass-card';
 import { AssignmentCard } from '@/components/custom/assignment-card';
 import { BarChart } from '@/components/custom/bar-chart';
-import { CategoryCard } from '@/components/custom/category-card';
-import { GradeRing } from '@/components/custom/grade-ring';
+import { GradeStatsRow, RingCard } from '@/components/custom/grade-stats';
 import { Text } from '@/components/ui/text';
 import type { ClassData } from '@/lib/use-class-data';
 import type { CourseHistoryEntry } from '@/lib/use-course-history';
 import * as React from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 
 /**
  * Recomputes the category average with a single assignment removed, so
@@ -67,13 +67,6 @@ function recalculateGrades(categories: any, scores: any) {
   return { categories: updatedCategories, average };
 }
 
-function chunkCategories(categories: Record<string, any>) {
-  const entries = Object.entries(categories);
-  const columns: [string, any][][] = [];
-  for (let i = 0; i < entries.length; i += 2) columns.push(entries.slice(i, i + 2));
-  return columns;
-}
-
 export function ImpactsContent({
   classData,
   history,
@@ -81,9 +74,6 @@ export function ImpactsContent({
   classData: ClassData;
   history: CourseHistoryEntry[];
 }) {
-  const { width: windowWidth } = useWindowDimensions();
-  const columnWidth = (windowWidth - 32 - 12) / 2;
-
   const gradeImpacts = React.useMemo(() => {
     const originalCategories = classData.categories || {};
     const originalScores = classData.scores || [];
@@ -126,26 +116,16 @@ export function ImpactsContent({
 
   return (
     <View className="py-6 gap-4">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
-        <View
-          style={{ width: columnWidth }}
-          className="items-center justify-center rounded-lg border border-border bg-card p-1">
-          <GradeRing grade={parseFloat(String(classData.average)) || 0} size={132} />
-        </View>
-        {chunkCategories(classData.categories ?? {}).map((column, idx) => (
-          <View key={idx} style={{ width: columnWidth }} className="justify-center gap-2">
-            {column.map(([name, data]) => (
-              <CategoryCard key={name} name={name} data={data} />
-            ))}
-          </View>
-        ))}
-      </ScrollView>
+      <GradeStatsRow
+        ring={<RingCard grade={parseFloat(String(classData.average)) || 0} />}
+        categories={classData.categories ?? {}}
+      />
 
       {historyData.length > 1 && (
-        <View className="rounded-lg border border-border bg-card p-4">
+        <GlassView className="rounded-lg border border-panel-border bg-card p-4">
           <Text className="text-base font-semibold mb-3">Grade History</Text>
           <BarChart data={historyData} color="#3b82f6" />
-        </View>
+        </GlassView>
       )}
 
       <View>

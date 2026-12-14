@@ -11,14 +11,16 @@
     />
     <title>Gradiate</title>
 
-    <!-- PWA: installable via Safari → Share → Add to Home Screen. -->
+    <!-- PWA. iPhone: Safari → Share → Add to Home Screen. Android: Chrome → menu → Install app. -->
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/png" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Gradiate" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- Not black-translucent: that forces white status bar text, unreadable on
+         the light theme. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="theme-color" content="#93CEFF" />
 
     <!-- The react-native-web recommended style reset, plus: no rubber-band page
@@ -39,11 +41,63 @@
         height: 100%;
         flex: 1;
       }
+      /* Shown until React's first render replaces it. */
+      #boot {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 24px;
+        background: #93ceff;
+        color: #002f7a;
+        font: 500 16px system-ui, sans-serif;
+        text-align: center;
+      }
+      #boot img {
+        width: 128px;
+        height: 128px;
+      }
+      #boot-message {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
     </style>
   </head>
 
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot">
+        <img src="/icon-192.png" alt="" />
+        <div id="boot-message" role="status">Loading…</div>
+      </div>
+    </div>
+    <!-- If the app can't start, say why instead of leaving a blank page. Plain old
+         syntax so it runs even in browsers too old for the app itself. -->
+    <script>
+      (function () {
+        function show(text) {
+          var message = document.getElementById('boot-message');
+          if (message) message.textContent = "Gradiate couldn't start.\n" + text;
+        }
+        window.addEventListener(
+          'error',
+          function (event) {
+            if (event.target && event.target.tagName === 'SCRIPT') {
+              show('The app could not be downloaded. Check your connection and reload.');
+            } else if (event.message) {
+              show(event.message + (event.lineno ? ' (line ' + event.lineno + ')' : ''));
+            }
+          },
+          true
+        );
+        window.addEventListener('unhandledrejection', function (event) {
+          show(String((event.reason && event.reason.message) || event.reason));
+        });
+      })();
+    </script>
   </body>
 </html>

@@ -218,7 +218,7 @@ function RankCalculatorContent() {
   const predictedRank = userGPANum !== null ? predictRank(userGPANum) : null;
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-screen">
       <ScreenHeader title="Rank Calculator" />
 
       {loading && (

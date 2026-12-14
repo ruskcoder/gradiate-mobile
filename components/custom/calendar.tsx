@@ -1,3 +1,4 @@
+import { GlassView } from '@/components/ui/glass-card';
 import { Spinner } from '@/components/custom/spinner';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -68,7 +69,7 @@ export function Calendar({ month, year, events, loading, onMonthChange }: Calend
   const today = new Date();
 
   return (
-    <View className="w-full rounded-xl border border-border bg-card">
+    <GlassView className="w-full rounded-xl border border-panel-border bg-card">
       <View className="flex-row items-center p-2">
         <Button variant="outline" size="icon" className="h-8 w-8" onPress={handlePrev} disabled={loading}>
           <Icon as={ChevronLeft} className="size-4" />
@@ -143,6 +144,6 @@ export function Calendar({ month, year, events, loading, onMonthChange }: Calend
           );
         })}
       </View>
-    </View>
+    </GlassView>
   );
 }

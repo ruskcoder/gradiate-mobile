@@ -1,3 +1,4 @@
+import { GlassSurface, useGlassContentClass } from '@/components/ui/glass-surface';
 import { NativeOnlyAnimatedView } from '@/components/ui/native-only-animated-view';
 import { TextClassContext } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
@@ -20,10 +21,12 @@ function PopoverContent({
   align = 'center',
   sideOffset = 4,
   portalHost,
+  children,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content> & {
     portalHost?: string;
   }) {
+  const glassClass = useGlassContentClass();
   return (
     <PopoverPrimitive.Portal hostName={portalHost}>
       <FullWindowOverlay>
@@ -42,10 +45,13 @@ function PopoverContent({
                       props.side === 'top' && 'slide-in-from-bottom-2'
                     ),
                   }),
+                  glassClass,
                   className
                 )}
-                {...props}
-              />
+                {...props}>
+                <GlassSurface className="rounded-md" />
+                <>{children}</>
+              </PopoverPrimitive.Content>
             </TextClassContext.Provider>
           </NativeOnlyAnimatedView>
         </PopoverPrimitive.Overlay>

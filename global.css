@@ -11,10 +11,29 @@
   --radius-xl: calc(var(--radius) + 4px);
 
   --spacing-hairline: hairlineWidth();
+
+  /* Lexend (lib/fonts.ts). React Native needs a separate family for each weight,
+     so `font-medium` and the rest choose a family here instead of a font-weight. */
+  --font-light: 'Lexend-Light';
+  --font-normal: 'Lexend-Regular';
+  --font-medium: 'Lexend-Medium';
+  --font-semibold: 'Lexend-SemiBold';
+  --font-bold: 'Lexend-Bold';
+  --font-extrabold: 'Lexend-ExtraBold';
 }
 
 @layer theme {
   :root {
+    /* The browser shows text before the font has loaded. */
+    @variant web {
+      --font-light: 'Lexend-Light', system-ui, sans-serif;
+      --font-normal: 'Lexend-Regular', system-ui, sans-serif;
+      --font-medium: 'Lexend-Medium', system-ui, sans-serif;
+      --font-semibold: 'Lexend-SemiBold', system-ui, sans-serif;
+      --font-bold: 'Lexend-Bold', system-ui, sans-serif;
+      --font-extrabold: 'Lexend-ExtraBold', system-ui, sans-serif;
+    }
+
     @variant light {
     --color-background:  oklch(1 0 0);
     --color-foreground:  oklch(0.1450 0 0);
@@ -48,6 +67,10 @@
     --color-sidebar-accent-foreground:  oklch(0.2050 0 0);
     --color-sidebar-border:  oklch(0.9220 0 0);
     --color-sidebar-ring:  oklch(0.7080 0 0);
+    /* Told apart only by the glass interface (lib/glass.ts). */
+    --color-screen:  oklch(1 0 0);
+    --color-panel-border:  oklch(0.9220 0 0);
+    --color-row:  oklch(1 0 0);
     }
 
     @variant dark {
@@ -83,6 +106,9 @@
       --color-sidebar-accent-foreground:  oklch(0.9850 0 0);
       --color-sidebar-border:  oklch(0.2750 0 0);
       --color-sidebar-ring:  oklch(0.4390 0 0);
+      --color-screen:  oklch(0.1450 0 0);
+      --color-panel-border:  oklch(0.2750 0 0);
+      --color-row:  oklch(0.2050 0 0);
     }
   }
 }

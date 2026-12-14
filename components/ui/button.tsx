@@ -1,4 +1,5 @@
 import { TextClassContext } from '@/components/ui/text';
+import { useIsGlass } from '@/lib/glass';
 import { cn } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Platform, Pressable } from 'react-native';
@@ -92,11 +93,23 @@ type ButtonProps = React.ComponentProps<typeof Pressable> &
   React.RefAttributes<typeof Pressable> &
   VariantProps<typeof buttonVariants>;
 
+/** Outline buttons in the glass interface: a film of the text colour, no outline. */
+const GLASS_OUTLINE = cn(
+  'border-transparent bg-foreground/7 active:bg-foreground/13 dark:border-transparent dark:bg-foreground/7 dark:active:bg-foreground/13',
+  Platform.select({ web: 'hover:bg-foreground/13 dark:hover:bg-foreground/13' })
+);
+
 function Button({ className, variant, size, ...props }: ButtonProps) {
+  const glass = useIsGlass();
   return (
     <TextClassContext.Provider value={buttonTextVariants({ variant, size })}>
       <Pressable
-        className={cn(props.disabled && 'opacity-50', buttonVariants({ variant, size }), className)}
+        className={cn(
+          props.disabled && 'opacity-50',
+          buttonVariants({ variant, size }),
+          glass && variant === 'outline' && GLASS_OUTLINE,
+          className
+        )}
         role="button"
         {...props}
       />
@@ -104,5 +117,5 @@ function Button({ className, variant, size, ...props }: ButtonProps) {
   );
 }
 
-export { Button, buttonTextVariants, buttonVariants };
+export { Button, buttonTextVariants, buttonVariants, GLASS_OUTLINE };
 export type { ButtonProps };

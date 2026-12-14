@@ -86,7 +86,7 @@ function TranscriptsContent() {
   };
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-screen">
       <ScreenHeader title="Transcripts" />
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 20 }}

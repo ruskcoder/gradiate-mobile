@@ -7,8 +7,8 @@ import { Animated, TextInput, type TextInputProps } from 'react-native';
 const PARTIAL_GRADE = /^-?\d{0,3}(\.\d{0,2})?$/;
 
 const SIZES = {
-  md: { width: 92, fontSize: 21, height: 40 },
-  lg: { width: 176, fontSize: 38, height: 64 },
+  md: { width: 96, fontSize: 22, height: 44 },
+  lg: { width: 180, fontSize: 40, height: 72 },
 } as const;
 
 interface GradePillInputProps extends Omit<TextInputProps, 'onChange' | 'onChangeText' | 'value'> {
@@ -78,6 +78,8 @@ export function GradePillInput({
             height: dims.height,
             fontSize: dims.fontSize,
             padding: 0,
+            // Web ignores the `textAlign` prop; it only honors the style.
+            textAlign: 'center',
             borderWidth: 2,
             borderStyle: computed ? 'dashed' : 'solid',
             borderColor: computed ? 'rgba(255,255,255,0.75)' : 'transparent',

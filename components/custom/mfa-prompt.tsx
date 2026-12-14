@@ -87,7 +87,7 @@ export function MfaPrompt({
                     autoFocus
                     editable={!loading}
                     onSubmitEditing={() => canSubmitPin && onSubmit(pin)}
-                    className="w-full rounded-md border border-black/15 bg-white px-3 text-center text-2xl tracking-[8px] text-black"
+                    className="w-full rounded-md border border-black/15 bg-white px-3 text-center text-2xl font-normal tracking-[8px] text-black"
                     style={{ height: 52 }}
                   />
                   <View className="flex-row gap-2">

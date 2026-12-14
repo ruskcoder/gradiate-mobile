@@ -9,8 +9,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { AssignmentCard } from '@/components/custom/assignment-card';
-import { CategoryCard } from '@/components/custom/category-card';
-import { GradeRing } from '@/components/custom/grade-ring';
+import { GradeStatsRow, RingCard } from '@/components/custom/grade-stats';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
@@ -20,7 +19,7 @@ import { Text } from '@/components/ui/text';
 import type { ClassData } from '@/lib/use-class-data';
 import { Plus } from 'lucide-react-native';
 import * as React from 'react';
-import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 function recalculateGrades(categories: any, scores: any) {
   const updatedCategories = { ...categories };
@@ -75,13 +74,6 @@ function recalculateGrades(categories: any, scores: any) {
   return { categories: updatedCategories, average };
 }
 
-function chunkCategories(categories: Record<string, any>) {
-  const entries = Object.entries(categories);
-  const columns: [string, any][][] = [];
-  for (let i = 0; i < entries.length; i += 2) columns.push(entries.slice(i, i + 2));
-  return columns;
-}
-
 // Exempt/dropped assignments have no impact on the grade by default. They're
 // modeled as "disabled" (excluded: true) so the What If disable toggle can
 // turn that off (making them count) and back on (restoring the badge).
@@ -109,9 +101,6 @@ function baselineAverage(classData: ClassData): number {
 }
 
 export function WhatIfContent({ classData }: { classData: ClassData }) {
-  const { width: windowWidth } = useWindowDimensions();
-  const columnWidth = (windowWidth - 32 - 12) / 2;
-
   const [current, setCurrent] = React.useState<ClassData>(() => normalizeExemptDropped(classData));
   const [originalAverage, setOriginalAverage] = React.useState(() => baselineAverage(classData));
   const [activeTab, setActiveTab] = React.useState<'predict' | 'target'>('predict');
@@ -316,111 +305,60 @@ export function WhatIfContent({ classData }: { classData: ClassData }) {
 
   const categoryOptions = Object.keys(current.categories || {});
 
+  const addCategory = (
+    <AlertDialog className="h-full w-full">
+      <AlertDialogTrigger asChild>
+        <Pressable className="h-full w-full items-center justify-center rounded-md border-4 border-dashed border-border active:bg-accent">
+          <View className="flex-row items-center gap-2">
+            <Text className="text-2xl font-medium text-muted-foreground">Add</Text>
+            <Icon as={Plus} className="size-6 text-muted-foreground" />
+          </View>
+        </Pressable>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Add Category</AlertDialogTitle>
+        </AlertDialogHeader>
+        <View className="gap-3">
+          <View>
+            <Text className="mb-1 text-sm text-muted-foreground">Category Name</Text>
+            <Input placeholder="Optional" value={newCategoryName} onChangeText={setNewCategoryName} />
+          </View>
+          <View>
+            <Text className="mb-1 text-sm text-muted-foreground">Category Weight</Text>
+            <Input
+              placeholder="Required"
+              value={newCategoryWeight}
+              onChangeText={setNewCategoryWeight}
+              keyboardType="decimal-pad"
+            />
+          </View>
+        </View>
+        <AlertDialogFooter>
+          <AlertDialogCancel onPress={resetAddCategoryFields}>
+            <Text>Cancel</Text>
+          </AlertDialogCancel>
+          <AlertDialogAction onPress={handleAddCategory}>
+            <Text>Save</Text>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+
   return (
     <View className="py-6 gap-4">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
-        <View
-          style={{ width: columnWidth }}
-          className="items-center justify-center rounded-lg border border-border bg-card p-1">
-          <GradeRing
+      <GradeStatsRow
+        ring={
+          <RingCard
             grade={parseFloat(String(current.average || 0)) || 0}
-            size={132}
             label="From"
             fromGrade={originalAverage}
           />
-        </View>
-        {chunkCategories(current.categories ?? {}).map((column, idx) => {
-          const isLastColumn = idx === Math.ceil(Object.keys(current.categories ?? {}).length / 2) - 1;
-          const hasOddCategories = Object.keys(current.categories ?? {}).length % 2 === 1;
-          const showAddButton = isLastColumn && hasOddCategories;
-
-          return (
-            <View key={idx} style={{ width: columnWidth }} className="justify-center gap-2">
-              {column.map(([name, data]) => (
-                <CategoryCard key={name} name={name} data={data} />
-              ))}
-              {showAddButton && (
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Pressable className="items-center justify-center rounded-lg border-2 border-dashed border-foreground py-3 active:bg-accent">
-                      <Icon as={Plus} className="mb-1 size-6 text-foreground" />
-                      <Text className="text-sm font-medium text-foreground">Add</Text>
-                    </Pressable>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Add Category</AlertDialogTitle>
-                    </AlertDialogHeader>
-                    <View className="gap-3">
-                      <View>
-                        <Text className="mb-1 text-sm text-muted-foreground">Category Name</Text>
-                        <Input placeholder="Optional" value={newCategoryName} onChangeText={setNewCategoryName} />
-                      </View>
-                      <View>
-                        <Text className="mb-1 text-sm text-muted-foreground">Category Weight</Text>
-                        <Input
-                          placeholder="Required"
-                          value={newCategoryWeight}
-                          onChangeText={setNewCategoryWeight}
-                          keyboardType="decimal-pad"
-                        />
-                      </View>
-                    </View>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel onPress={resetAddCategoryFields}>
-                        <Text>Cancel</Text>
-                      </AlertDialogCancel>
-                      <AlertDialogAction onPress={handleAddCategory}>
-                        <Text>Save</Text>
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              )}
-            </View>
-          );
-        })}
-        {Object.keys(current.categories ?? {}).length % 2 === 0 && (
-          <View style={{ width: columnWidth }} className="justify-center">
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Pressable className="items-center justify-center rounded-lg border-2 border-dashed border-foreground py-3 active:bg-accent">
-                  <Icon as={Plus} className="mb-1 size-6 text-foreground" />
-                  <Text className="text-sm font-medium text-foreground">Add</Text>
-                </Pressable>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Add Category</AlertDialogTitle>
-                </AlertDialogHeader>
-                <View className="gap-3">
-                  <View>
-                    <Text className="mb-1 text-sm text-muted-foreground">Category Name</Text>
-                    <Input placeholder="Optional" value={newCategoryName} onChangeText={setNewCategoryName} />
-                  </View>
-                  <View>
-                    <Text className="mb-1 text-sm text-muted-foreground">Category Weight</Text>
-                    <Input
-                      placeholder="Required"
-                      value={newCategoryWeight}
-                      onChangeText={setNewCategoryWeight}
-                      keyboardType="decimal-pad"
-                    />
-                  </View>
-                </View>
-                <AlertDialogFooter>
-                  <AlertDialogCancel onPress={resetAddCategoryFields}>
-                    <Text>Cancel</Text>
-                  </AlertDialogCancel>
-                  <AlertDialogAction onPress={handleAddCategory}>
-                    <Text>Save</Text>
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </View>
-        )}
-      </ScrollView>
+        }
+        categories={current.categories ?? {}}
+        leading={addCategory}
+      />
 
       <View className="rounded-lg border border-border p-2">
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'predict' | 'target')}>
@@ -544,7 +482,10 @@ export function WhatIfContent({ classData }: { classData: ClassData }) {
 
       {current.scores && current.scores.length > 0 && (
         <View>
-          <Text className="text-lg font-semibold mb-3">Assignments</Text>
+          <View className="mb-3 flex-row items-baseline justify-between">
+            <Text className="text-lg font-semibold">Assignments</Text>
+            <Text className="text-xs text-muted-foreground">Tap a grade to change it</Text>
+          </View>
           <View className="gap-2">
             {current.scores.map((score: any, idx: number) => (
               <AssignmentCard

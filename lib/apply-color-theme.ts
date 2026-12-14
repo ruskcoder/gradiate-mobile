@@ -1,5 +1,6 @@
 import { Uniwind } from 'uniwind';
 import type { ColorThemeVars } from '@/lib/color-themes';
+import { GLASS_RADIUS, glassVars } from '@/lib/glass';
 
 // Keys present in global.css as `--color-*` custom properties. Anything else
 // in the theme JSON (fonts, shadows, tracking, spacing) isn't wired up to a
@@ -37,9 +38,19 @@ const COLOR_KEYS = [
   'sidebar-accent-foreground',
   'sidebar-border',
   'sidebar-ring',
+  'screen',
+  'panel-border',
+  'row',
 ];
 
-function mapVars(vars: ColorThemeVars): Record<string, string> {
+function mapVars(themeVars: ColorThemeVars): Record<string, string> {
+  // Roles only the glass interface tells apart; otherwise they match these.
+  const vars: ColorThemeVars = {
+    screen: themeVars.background,
+    'panel-border': themeVars.border,
+    row: themeVars.card,
+    ...themeVars,
+  };
   const mapped: Record<string, string> = {};
   for (const key of COLOR_KEYS) {
     const value = vars[key];
@@ -73,9 +84,16 @@ export function applyColorTheme(json: {
   Uniwind.updateCSSVariables('dark', mapVars(json.cssVars.dark));
 
   const radius = json.cssVars.theme?.radius ?? json.cssVars.light.radius;
-  if (radius) {
-    const radiusPx = remToPx(radius);
-    Uniwind.updateCSSVariables('light', { '--radius': radiusPx });
-    Uniwind.updateCSSVariables('dark', { '--radius': radiusPx });
-  }
+  // Falls back to global.css's default, so the glass radius never outlives it.
+  const radiusPx = radius ? remToPx(radius) : 10;
+  Uniwind.updateCSSVariables('light', { '--radius': radiusPx });
+  Uniwind.updateCSSVariables('dark', { '--radius': radiusPx });
+}
+
+/** Apply [vars] as the glass interface: translucent surfaces and rounder corners. */
+export function applyGlassTheme(vars: ColorThemeVars) {
+  const mapped = { ...mapVars(glassVars(vars)), '--radius': GLASS_RADIUS };
+  // Both modes, so nothing flashes opaque while a light user switches to dark.
+  Uniwind.updateCSSVariables('light', mapped);
+  Uniwind.updateCSSVariables('dark', mapped);
 }

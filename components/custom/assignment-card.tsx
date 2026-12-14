@@ -1,4 +1,6 @@
+import { GlassPressable } from '@/components/ui/glass-card';
 import { AssignmentDetailDialog } from '@/components/custom/assignment-detail-dialog';
+import { GradeChipInput } from '@/components/custom/grade-chip-input';
 import { gradeAndColor } from '@/components/custom/grades-item';
 import { AlertDialog, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Icon } from '@/components/ui/icon';
@@ -9,7 +11,7 @@ import { categoryColor } from '@/lib/grade-category-color';
 import { formatGrade } from '@/lib/grade-display';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useUniwind } from 'uniwind';
 
 export interface AssignmentScore {
@@ -55,8 +57,7 @@ export const AssignmentCard = React.memo(function AssignmentCard({
   onRemove?: () => void;
   /** When set, the detail popup shows a Disable toggle (What If editing). */
   onToggleExcluded?: () => void;
-  /** When set, the detail popup lets the percentage be edited in place
-   *  (What If editing). */
+  /** When set, the grade chip itself becomes an input (What If editing). */
   onEditPercentage?: (newPercentage: number | '') => void;
 }) {
   const { hideColors, numberDisplay } = useAppSettings();
@@ -75,11 +76,13 @@ export const AssignmentCard = React.memo(function AssignmentCard({
   const isDisabled = !!score.excluded;
   const isStruck = isDisabled || score.badges.includes('dropped');
 
+  const inlineEditable = !!onEditPercentage && score.percentage !== undefined;
+
   return (
     <View className="relative">
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Pressable className="rounded-lg border border-border bg-card p-2 active:bg-accent">
+        <GlassPressable className="rounded-lg border border-panel-border bg-row p-2 active:bg-accent">
           {/* Mirrors web ClassGradesItem: floating rounded bar (h-[44px] w-5) on the left,
               ItemContent (name + badges/date) in the middle, grade chip on the right. */}
           <View className="w-full flex-row items-center justify-between">
@@ -113,30 +116,57 @@ export const AssignmentCard = React.memo(function AssignmentCard({
                 </Text>
               </View>
             )}
-            <View className={cn('relative mr-[4px] min-w-[76px] overflow-hidden rounded-sm px-2 py-[2px]', gradeColor)}>
-              {hideColors && (
-                <View
-                  pointerEvents="none"
-                  style={[StyleSheet.absoluteFill, { backgroundColor: scrim }]}
-                />
-              )}
-              <Text
+            {inlineEditable ? (
+              // Room for the editor below, which is the same size as the chip.
+              <View className="mr-[4px] h-[38px] w-[80px]" />
+            ) : (
+              <View
                 className={cn(
-                  'text-center text-[1.35rem] font-semibold tracking-wide',
-                  isDisabled ? 'text-white/50' : textColor,
-                  isStruck && 'line-through'
+                  'relative mr-[4px] h-[38px] w-[80px] justify-center overflow-hidden rounded-sm',
+                  gradeColor
                 )}>
-                {formattedGrade}
-              </Text>
-            </View>
+                {hideColors && (
+                  <View
+                    pointerEvents="none"
+                    style={[StyleSheet.absoluteFill, { backgroundColor: scrim }]}
+                  />
+                )}
+                <Text
+                  numberOfLines={1}
+                  className={cn(
+                    'text-center text-[1.35rem] font-semibold tracking-wide',
+                    isDisabled ? 'text-white/50' : textColor,
+                    isStruck && 'line-through'
+                  )}>
+                  {formattedGrade}
+                </Text>
+              </View>
+            )}
           </View>
-        </Pressable>
+        </GlassPressable>
       </AlertDialogTrigger>
+      {/* Over the trigger rather than inside it, so tapping the grade edits it
+          instead of opening the details. Sits 13px in, like the chip above. */}
+      {inlineEditable && (
+        <View
+          pointerEvents="box-none"
+          className="absolute bottom-0 right-[13px] top-0 justify-center">
+          <GradeChipInput
+            label={score.name}
+            percentage={score.percentage}
+            display={formattedGrade}
+            onCommit={onEditPercentage}
+            colorClassName={gradeColor}
+            scrim={hideColors ? scrim : undefined}
+            dimmed={isDisabled}
+            struck={isStruck}
+          />
+        </View>
+      )}
       <AssignmentDetailDialog
         score={score}
         onRemove={onRemove}
         onToggleExcluded={onToggleExcluded}
-        onEditPercentage={onEditPercentage}
       />
     </AlertDialog>
     {isNew && (

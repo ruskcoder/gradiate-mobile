@@ -1,4 +1,4 @@
-export type ToolType = 'whatif' | 'impacts' | 'history' | 'timeline' | 'timetravel';
+export type ToolType = 'whatif' | 'impacts' | 'history' | 'timeline' | 'timetravel' | 'notes';
 
 export const TOOL_TITLES: Record<ToolType, string> = {
   whatif: 'What If',
@@ -6,4 +6,5 @@ export const TOOL_TITLES: Record<ToolType, string> = {
   history: 'History',
   timeline: 'Timeline',
   timetravel: 'TimeTravel',
+  notes: 'Notes',
 };

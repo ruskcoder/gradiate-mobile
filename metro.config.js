@@ -24,6 +24,19 @@ config.resolver.resolveRequest = (context, moduleName, platform, ...rest) => {
   return context.resolveRequest(context, moduleName, platform, ...rest);
 };
 
+// Development server only: compressing the 13 MB dev bundle took about 9 seconds
+// on every page load, versus a fraction of a second to send it as is.
+const previousEnhanceMiddleware = config.server.enhanceMiddleware;
+config.server.enhanceMiddleware = (middleware, server) => {
+  const next = previousEnhanceMiddleware
+    ? previousEnhanceMiddleware(middleware, server)
+    : middleware;
+  return (req, res, done) => {
+    delete req.headers['accept-encoding'];
+    return next(req, res, done);
+  };
+};
+
 module.exports = withUniwindConfig(config, {
   // relative path to your global.css file (from previous step)
   cssEntryFile: './global.css',

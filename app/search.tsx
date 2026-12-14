@@ -1,3 +1,4 @@
+import { GlassPressable } from '@/components/ui/glass-card';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
@@ -9,7 +10,7 @@ import { useAppSettings } from '@/lib/app-settings';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, BookOpen, FileText } from 'lucide-react-native';
 import * as React from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Every standalone screen worth jumping to. Tab-mode tools (What If, Impacts,
@@ -67,7 +68,7 @@ export default function SearchScreen() {
   };
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-screen">
       <View className="flex-row items-center gap-2 px-4 py-3">
         <Button variant="ghost" size="icon" className="-ml-2 rounded-full" onPress={() => router.back()}>
           <Icon as={ArrowLeft} className="size-6 text-foreground" />
@@ -89,9 +90,9 @@ export default function SearchScreen() {
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24, gap: 6 }}
         ListEmptyComponent={<Text className="py-8 text-center text-muted-foreground">No matches</Text>}
         renderItem={({ item }) => (
-          <Pressable
+          <GlassPressable
             onPress={() => open(item)}
-            className="flex-row items-center gap-3 rounded-xl border border-border bg-card p-3 active:bg-accent">
+            className="flex-row items-center gap-3 rounded-xl border border-panel-border bg-row p-3 active:bg-accent">
             <Icon as={item.kind === 'class' ? BookOpen : FileText} className="size-5 text-muted-foreground" />
             <View className="min-w-0 flex-1">
               <Text className="font-medium" numberOfLines={1}>
@@ -100,7 +101,7 @@ export default function SearchScreen() {
               <Text className="text-xs text-muted-foreground">{item.kind === 'class' ? item.subtitle : 'Page'}</Text>
             </View>
             {item.kind === 'class' && <Text className="font-semibold">{formatGrade(item.average, numberDisplay)}</Text>}
-          </Pressable>
+          </GlassPressable>
         )}
       />
     </View>

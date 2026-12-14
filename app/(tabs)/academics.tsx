@@ -1,7 +1,7 @@
 import { Icon } from '@/components/ui/icon';
-import { Text } from '@/components/ui/text';
 import { ListItem, ListItemsList } from '@/components/custom/list-item';
-import { useAppSettings } from '@/lib/app-settings';
+import { LargeTitleSpace, TopBar } from '@/components/custom/collapsing-header';
+import { useCollapseOnScroll } from '@/lib/collapse-on-scroll';
 import { useColorScheme } from '@/lib/useColorScheme';
 import { useRouter } from 'expo-router';
 import {
@@ -62,21 +62,19 @@ const ACADEMICS_PAGES = [
 ] as const;
 
 export default function AcademicsScreen() {
-  const { showPageTitles } = useAppSettings();
   const { isDarkColorScheme } = useColorScheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { scrollY, scrollProps } = useCollapseOnScroll();
 
   return (
-    <View className="flex-1 bg-background">
-      {showPageTitles && (
-        <View className="px-4 py-3">
-          <Text className="text-2xl font-bold">Academics</Text>
-        </View>
-      )}
+    <View className="flex-1 bg-screen">
+      <TopBar title="Academics" scrollY={scrollY} />
       <ScrollView
+        {...scrollProps}
         contentContainerStyle={{ paddingBottom: insets.bottom + 96 }}
         className="flex-1 px-4">
+        <LargeTitleSpace />
         <ListItemsList>
           {ACADEMICS_PAGES.map((page) => (
             <ListItem

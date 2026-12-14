@@ -1,0 +1,9 @@
+# Hashed build output never changes.
+/_expo/static/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Always revalidate the service worker so updates reach installed apps.
+/sw.js
+  Cache-Control: no-cache

@@ -6,6 +6,7 @@
 import { LIST_REVEAL_DURATION_MS, LIST_REVEAL_STAGGER_MS } from '@/lib/constants';
 import * as Haptics from 'expo-haptics';
 import * as React from 'react';
+import { Platform, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   runOnJS,
@@ -235,7 +236,9 @@ function ReorderableRow<T>({
   });
 
   return (
-    <GestureDetector gesture={pan}>
+    // `pan-y` (web only): the default `none` would stop a touch that starts on a
+    // row from scrolling the page. The list blocks scrolling itself mid-drag.
+    <GestureDetector gesture={pan} touchAction="pan-y">
       <Animated.View style={style}>{renderItem(item, dragging)}</Animated.View>
     </GestureDetector>
   );
@@ -256,9 +259,16 @@ export function ReorderableList<T>({
 }: ReorderableListProps<T>) {
   const [order, setOrder] = React.useState(items);
   const orderRef = React.useRef(order);
-  React.useEffect(() => {
+  const onReorderRef = React.useRef(onReorder);
+  React.useLayoutEffect(() => {
     orderRef.current = order;
-  }, [order]);
+    onReorderRef.current = onReorder;
+  }, [order, onReorder]);
+  // The sequence rows are rendered in, which stays put during a drag (only each
+  // row's `index`, i.e. its position, changes). Rendering in `order` made React
+  // move the dragged row's DOM node on web, which drops the browser's pointer
+  // capture and cancelled the drag partway through.
+  const [renderOrder, setRenderOrder] = React.useState(items);
 
   // The column width is derived from the measured container width so a grid
   // lays out correctly at any screen size. A single-column list just fills the
@@ -273,11 +283,43 @@ export function ReorderableList<T>({
   // just to be safe). While a drag is in progress we must NOT let this
   // effect overwrite `order` out from under it.
   const draggingCountRef = React.useRef(0);
+  const suppressClickRef = React.useRef(false);
   const handleDragStart = React.useCallback(() => {
     draggingCountRef.current += 1;
+    suppressClickRef.current = true;
   }, []);
   const handleDragEnd = React.useCallback(() => {
     draggingCountRef.current = Math.max(0, draggingCountRef.current - 1);
+  }, []);
+
+  // Web only: a native recognizer takes the touch over once a drag activates, so
+  // the page can't scroll and the row's press is cancelled. Browsers do neither.
+  const containerRef = React.useRef<View>(null);
+  React.useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const node = containerRef.current as unknown as HTMLElement | null;
+    if (!node) return;
+    const onTouchMove = (e: TouchEvent) => {
+      if (draggingCountRef.current > 0 && e.cancelable) e.preventDefault();
+    };
+    // Dropping a row also fires a click, which would open the class. Ignore
+    // clicks from a drag's start until the next press begins.
+    const onPointerDown = () => {
+      if (draggingCountRef.current === 0) suppressClickRef.current = false;
+    };
+    const onClick = (e: MouseEvent) => {
+      if (!suppressClickRef.current) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    node.addEventListener('touchmove', onTouchMove, { passive: false });
+    node.addEventListener('pointerdown', onPointerDown, true);
+    node.addEventListener('click', onClick, true);
+    return () => {
+      node.removeEventListener('touchmove', onTouchMove);
+      node.removeEventListener('pointerdown', onPointerDown, true);
+      node.removeEventListener('click', onClick, true);
+    };
   }, []);
 
   // The `items` prop (parent-applied ordering, e.g. from persisted storage)
@@ -290,6 +332,7 @@ export function ReorderableList<T>({
   React.useEffect(() => {
     if (draggingCountRef.current > 0) return;
     setOrder(items);
+    setRenderOrder(items);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items]);
 
@@ -303,13 +346,12 @@ export function ReorderableList<T>({
     });
   }, []);
 
-  // Reads the latest order via a ref rather than depending on `order`
+  // Reads the latest order and callback via refs rather than depending on them
   // directly, so this callback's identity stays stable across every
   // in-progress reorder tick (see the `pan` memo above for why that matters).
   const handleDrop = React.useCallback(() => {
-    onReorder(orderRef.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onReorder]);
+    onReorderRef.current(orderRef.current);
+  }, []);
 
   const rowCount = Math.ceil(order.length / numColumns);
   const totalHeight = rowCount > 0 ? rowCount * rowStride - gap : 0;
@@ -319,17 +361,21 @@ export function ReorderableList<T>({
   // to `width: 0`, which crushed the text column and left only the
   // fixed-width grade badge visible in the top-left corner for a frame.
   const ready = containerWidth > 0;
+  const positions = new Map(order.map((item, index) => [keyExtractor(item), index]));
 
   return (
-    <Animated.View
+    <View
+      ref={containerRef}
+      // Web: text is selectable by default, so a long press selected it.
+      className={Platform.select({ web: '[&_*]:select-none' })}
       onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
       style={{ height: totalHeight }}>
       {ready &&
-        order.map((item, index) => (
+        renderOrder.map((item) => (
           <ReorderableRow
             key={keyExtractor(item)}
             item={item}
-            index={index}
+            index={positions.get(keyExtractor(item)) ?? 0}
             totalCount={order.length}
             numColumns={numColumns}
             colWidth={colWidth}
@@ -345,6 +391,6 @@ export function ReorderableList<T>({
             onDragEnd={handleDragEnd}
           />
         ))}
-    </Animated.View>
+    </View>
   );
 }

@@ -6,16 +6,14 @@ import {
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { DEFAULT_COLOR_THEME_ID, getColorThemeById } from '@/lib/color-themes';
+import { useThemeVars } from '@/lib/glass';
 import { toHex } from '@/lib/resolve-theme-color';
-import { useCurrentUser } from '@/lib/store';
 import { cn } from '@/lib/utils';
 import * as Haptics from 'expo-haptics';
 import { Clock } from 'lucide-react-native';
 import * as React from 'react';
 import { PanResponder, Platform, Pressable, View } from 'react-native';
 import Svg, { Circle, Line, Text as SvgText } from 'react-native-svg';
-import { useUniwind } from 'uniwind';
 
 // --- time <-> string helpers ---------------------------------------------
 
@@ -58,10 +56,7 @@ function haptic() {
 // --- theme colours for the SVG (classNames can't reach stroke/fill) -------
 
 function useClockColors() {
-  const { theme: mode } = useUniwind();
-  const user = useCurrentUser();
-  const theme = getColorThemeById(user?.colorTheme ?? DEFAULT_COLOR_THEME_ID);
-  const vars = (mode === 'dark' ? theme?.json.cssVars.dark : theme?.json.cssVars.light) ?? {};
+  const vars = useThemeVars();
   const pick = (key: string, fallback: string) => (vars[key] ? toHex(vars[key]) : fallback);
   return {
     primary: pick('primary', '#2563eb'),
@@ -222,7 +217,7 @@ function ClockFace({
               y={p.y}
               dy={6}
               fontSize={16}
-              fontWeight={isSelected ? '600' : '400'}
+              fontFamily={isSelected ? 'Lexend-SemiBold' : 'Lexend-Regular'}
               textAnchor="middle"
               fill={isSelected ? colors.primaryForeground : colors.foreground}>
               {mode === 'hours' ? n : String(n).padStart(2, '0')}

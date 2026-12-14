@@ -90,10 +90,21 @@ export interface User {
   showPageTitles?: boolean;
   matchThemeWithLogo?: boolean;
   hideColors?: boolean;
+  // 'classic' is the flat look; 'glass' ("Blur") lays translucent panels over a
+  // wallpaper. These five are shared with the web app (see lib/glass.ts).
+  uiStyle?: 'classic' | 'glass';
+  // A preset id (lib/wallpaper-presets.ts), 'custom' for the user's own image, or
+  // 'theme' for a wash of the colour theme.
+  wallpaperPreset?: string;
+  // Key colour of the custom wallpaper, for its colour theme.
+  wallpaperSeed?: string;
+  // Bumped each time a custom wallpaper is saved, 0 with none. The image itself
+  // is stored separately (lib/wallpaper.ts).
+  wallpaperVersion?: number;
+  // How much of the page colour sits over the wallpaper (%).
+  wallpaperDim?: number;
   // Final exam weight (%) the Final Exam calculator remembers between visits.
   finalExamWeight?: number;
-  // Show the original Final Exam calculator instead of the redesigned one.
-  finalExamClassicUi?: boolean;
   // Mobile-only (no web equivalent): play the staggered fade-up reveal when
   // grades render, and other list entrance animations.
   animationsEnabled?: boolean;
@@ -109,8 +120,6 @@ export interface User {
   gradeImageNotifications?: boolean;
   // How to display numeric grades: decimal (88.5), rounded (89), letter (B), or letter+ (A-)
   numberDisplay?: 'decimal' | 'rounded' | 'letter' | 'letter+';
-  // Round every grade like HAC (see lib/app-settings). Shared with the web app.
-  roundLikeHac?: boolean;
   // GPA scale for projections: a GPA_CONFIGS key or 'custom'; '' = by district.
   gpaScale?: string;
   customGpaScale?: { labels: Record<string, string>; classes: Record<string, Record<string, number>> } | null;
@@ -305,8 +314,12 @@ const DEFAULT_USER: User = {
   showPageTitles: true,
   matchThemeWithLogo: false,
   hideColors: false,
+  uiStyle: 'classic',
+  wallpaperPreset: 'ocean',
+  wallpaperSeed: '',
+  wallpaperVersion: 0,
+  wallpaperDim: 20,
   finalExamWeight: 15,
-  finalExamClassicUi: false,
   animationsEnabled: true,
   tabBarIndicatorEnabled: true,
   notificationsEnabled: true,
@@ -957,7 +970,7 @@ async function doHydrateSecureCredentials(): Promise<void> {
 }
 
 /** Stable identity for an account across a state replacement. */
-function accountKey(u: User): string {
+export function accountKey(u: User): string {
   return `${u.platform}|${u.link}|${u.username}`;
 }
 

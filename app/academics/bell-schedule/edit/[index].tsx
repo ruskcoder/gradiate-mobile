@@ -80,7 +80,7 @@ export default function BellScheduleEditScreen() {
   };
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-screen">
       <ScreenHeader title={isNew ? 'New Schedule' : 'Edit Schedule'} />
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 12 }}

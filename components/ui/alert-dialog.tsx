@@ -1,6 +1,13 @@
-import { buttonTextVariants, buttonVariants, type ButtonProps } from '@/components/ui/button';
+import {
+  buttonTextVariants,
+  buttonVariants,
+  GLASS_OUTLINE,
+  type ButtonProps,
+} from '@/components/ui/button';
+import { GlassSurface, useGlassContentClass } from '@/components/ui/glass-surface';
 import { NativeOnlyAnimatedView } from '@/components/ui/native-only-animated-view';
 import { TextClassContext } from '@/components/ui/text';
+import { useIsGlass } from '@/lib/glass';
 import { cn } from '@/lib/utils';
 import {
   dialogEntering,
@@ -79,10 +86,12 @@ function AlertDialogOverlay({
 function AlertDialogContent({
   className,
   portalHost,
+  children,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
     portalHost?: string;
   }) {
+  const glassClass = useGlassContentClass();
   return (
     <AlertDialogPortal hostName={portalHost}>
       <AlertDialogOverlay>
@@ -95,10 +104,13 @@ function AlertDialogContent({
             Platform.select({
               web: 'animate-in fade-in-0 zoom-in-95 web:max-w-[calc(100%-2rem)] duration-200',
             }),
+            glassClass,
             className
           )}
-          {...props}
-        />
+          {...props}>
+          <GlassSurface className="rounded-lg" />
+          <>{children}</>
+        </AlertDialogPrimitive.Content>
       </AlertDialogOverlay>
     </AlertDialogPortal>
   );
@@ -175,10 +187,11 @@ function AlertDialogCancel({
   className,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Cancel>) {
+  const glass = useIsGlass();
   return (
     <TextClassContext.Provider value={buttonTextVariants({ className, variant: 'outline' })}>
       <AlertDialogPrimitive.Cancel
-        className={cn(buttonVariants({ variant: 'outline' }), className)}
+        className={cn(buttonVariants({ variant: 'outline' }), glass && GLASS_OUTLINE, className)}
         {...props}
       />
     </TextClassContext.Provider>

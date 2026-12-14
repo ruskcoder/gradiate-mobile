@@ -1,9 +1,12 @@
 import { ListItem, ListItemsList } from '@/components/custom/list-item';
+import { ScreenHeader } from '@/components/custom/screen-header';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useAppSettings } from '@/lib/app-settings';
 import { useStore } from '@/lib/store';
+import { LargeTitleSpace, TopBar } from '@/components/custom/collapsing-header';
+import { useCollapseOnScroll } from '@/lib/collapse-on-scroll';
 import { useColorScheme } from '@/lib/useColorScheme';
 import type { ToolType } from '@/lib/tool-types';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -12,9 +15,9 @@ import {
   LayoutDashboard,
   Search,
   Calculator,
-  ChevronLeft,
   GraduationCap,
   ListOrdered,
+  NotebookPen,
   TrendingUp,
   Clock,
   Timeline,
@@ -25,6 +28,7 @@ import * as React from 'react';
 import { BackHandler, View, ScrollView } from 'react-native';
 
 export default function CalculatorsScreen() {
+  const { scrollY, scrollProps } = useCollapseOnScroll();
   const { showPageTitles } = useAppSettings();
   const { isDarkColorScheme } = useColorScheme();
   const router = useRouter();
@@ -90,21 +94,26 @@ export default function CalculatorsScreen() {
   };
 
   return (
-    <View className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-4 py-3">
-          {showPageTitles ? <Text className="text-2xl font-bold">Tools</Text> : <View />}
-          {!fromCourse && (
-            <Button onPress={() => router.push('/search' as any)} size="icon" variant="ghost" className="rounded-full">
+    <View className="flex-1 bg-screen">
+      {fromCourse ? (
+        <ScreenHeader title={showPageTitles ? 'Tools' : ''} onBack={exitToCourse} />
+      ) : (
+        <TopBar
+          title="Tools"
+          scrollY={scrollY}
+          right={
+            <Button
+              onPress={() => router.push('/search' as any)}
+              size="icon"
+              variant="ghost"
+              className="rounded-full">
               <Icon as={Search} className="size-5" />
             </Button>
-          )}
-          {fromCourse && (
-            <Button onPress={exitToCourse} size="icon" variant="ghost" className="rounded-full">
-              <Icon as={ChevronLeft} className="size-5" />
-            </Button>
-          )}
-        </View>
-      <ScrollView className="px-4" contentContainerStyle={{ paddingBottom: 128 }}>
+          }
+        />
+      )}
+      <ScrollView {...scrollProps} className="px-4" contentContainerStyle={{ paddingBottom: 128 }}>
+        {!fromCourse && <LargeTitleSpace />}
         {/* Insights Section */}
         {!fromCourse && (
           <View className="mb-4">
@@ -168,7 +177,7 @@ export default function CalculatorsScreen() {
         </View>
 
         {/* Statistics & Analysis Section */}
-        <View className="">
+        <View className="mb-4">
           <Text className="text-lg font-semibold mb-3">Statistics & Analysis</Text>
           <ListItemsList>
             <ListItem
@@ -198,6 +207,20 @@ export default function CalculatorsScreen() {
               title="TimeTravel"
               desc="View grades from any point in history"
               onPress={() => openTool('timetravel')}
+            />
+          </ListItemsList>
+        </View>
+
+        {/* Organization Section */}
+        <View>
+          <Text className="text-lg font-semibold mb-3">Organization</Text>
+          <ListItemsList>
+            <ListItem
+              squareText={<Icon as={NotebookPen} className="size-5" color={isDarkColorScheme ? 'white' : 'black'} />}
+              squareColor=""
+              title="Notes"
+              desc="Keep notes for each class"
+              onPress={() => openTool('notes')}
             />
           </ListItemsList>
         </View>

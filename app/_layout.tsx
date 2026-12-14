@@ -1,16 +1,26 @@
 import '@/global.css';
-import { applyColorTheme } from '@/lib/apply-color-theme';
+import { GlassScreen, GlassStatusBar } from '@/components/custom/glass-backdrop';
+import { InstallPrompt } from '@/components/custom/install-prompt';
+import { applyColorTheme, applyGlassTheme } from '@/lib/apply-color-theme';
 import { BELL_SCHEDULES_VERSION, migrateBellSchedules } from '@/lib/bell-schedules';
 import { AppSettingsProvider } from '@/lib/app-settings';
+import { FONTS } from '@/lib/fonts';
+import { installBrowserBack } from '@/lib/browser-back';
+import { registerServiceWorker, setBrowserThemeColor } from '@/lib/pwa';
 import { DEFAULT_COLOR_THEME_ID, getColorThemeById } from '@/lib/color-themes';
+import { isGlassUser, themeVarsFor, useThemeVars } from '@/lib/glass';
 import { setGradesNotificationsEnabled } from '@/lib/grades-notifications-task';
 import { subscribeForPush } from '@/lib/push-subscribe';
 import { startGradesWidgetSync } from '@/lib/grades-widget';
 import { useCurrentUser, useStore } from '@/lib/store';
 import { NAV_THEME } from '@/lib/theme';
+import { toHex } from '@/lib/resolve-theme-color';
+import { wallpaperSeedFor } from '@/lib/wallpaper-theme';
 import { useColorScheme } from '@/lib/useColorScheme';
 import { ThemeProvider } from 'expo-router/react-navigation';
 import { PortalHost } from '@rn-primitives/portal';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { Stack as JsStack } from 'expo-router/js-stack';
@@ -23,10 +33,26 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 
 export { ErrorBoundary } from 'expo-router';
 
+// Web: has to be in place before the router starts listening to browser history.
+installBrowserBack();
+registerServiceWorker();
+
+// Hidden once the fonts are ready, below.
+if (Platform.OS !== 'web') void SplashScreen.preventAutoHideAsync().catch(() => {});
+
 // Keep the Android home-screen widget in step with stored grades.
 startGradesWidgetSync();
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts(FONTS);
+  // Native text keeps the font it was first drawn with, so wait behind the splash
+  // screen. A browser swaps the font in by itself.
+  const ready = Platform.OS === 'web' || fontsLoaded || !!fontError;
+  React.useEffect(() => {
+    if (ready && Platform.OS !== 'web') void SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+  if (!ready) return null;
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
@@ -38,9 +64,19 @@ export default function RootLayout() {
   );
 }
 
+/** Login has its own wallpaper; every other screen gets the glass backdrop when it's on. */
+function renderScreenLayout({
+  route,
+  children,
+}: {
+  route: { name: string };
+  children: React.ReactElement;
+}) {
+  return route.name === 'login' ? children : <GlassScreen>{children}</GlassScreen>;
+}
+
 function AppContent() {
   const { theme } = useUniwind();
-  const currentTheme = NAV_THEME[theme ?? 'light'];
   const insets = useSafeAreaInsets();
   const { setColorScheme } = useColorScheme();
   const pathname = usePathname();
@@ -54,6 +90,17 @@ function AppContent() {
   const isFullBleed = pathname === '/login';
 
   const user = useCurrentUser();
+  const isGlass = isGlassUser(user);
+  const themeVars = useThemeVars();
+  const navTheme = NAV_THEME[theme ?? 'light'];
+  const glassBackground = isGlass ? toHex(themeVars.background) : null;
+  const currentTheme = React.useMemo(
+    () =>
+      glassBackground
+        ? { ...navTheme, colors: { ...navTheme.colors, background: glassBackground } }
+        : navTheme,
+    [navTheme, glassBackground]
+  );
   const notificationsEnabled = !!user && user.notificationsEnabled !== false;
   const notificationAccountKey = user
     ? `${user.platform}|${user.username}|${user.link}`
@@ -66,12 +113,27 @@ function AppContent() {
   // views (e.g. Select's border/background) can fail to pick up those CSS vars
   // at all. Re-runs when the account (or its choice) changes, so a fresh login
   // immediately paints that user's theme.
+  // In glass the colours may come from the wallpaper instead (lib/glass.ts).
+  const wallpaperSeed = wallpaperSeedFor(user);
   React.useEffect(() => {
+    if (isGlass) {
+      applyGlassTheme(themeVarsFor(user, 'dark'));
+      return;
+    }
     const colorTheme = getColorThemeById(user?.colorTheme ?? DEFAULT_COLOR_THEME_ID);
     if (colorTheme) {
       applyColorTheme(colorTheme.json);
     }
-  }, [user?.colorTheme]);
+    // `user` changes on every stored grade; only these decide the colours.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.colorTheme, isGlass, wallpaperSeed]);
+
+  // Glass is dark-only. Settings asks before switching; this also catches a glass
+  // setting restored from a backup made in light mode.
+  const lightGlass = isGlass && user?.theme !== 'dark';
+  React.useEffect(() => {
+    if (lightGlass) useStore.getState().changeUserData('theme', 'dark');
+  }, [lightGlass]);
 
   // Restore the current account's light/dark/system mode.
   React.useEffect(() => {
@@ -125,6 +187,7 @@ function AppContent() {
   // no white/black flash behind the status bar or during screen transitions.
   React.useEffect(() => {
     SystemUI.setBackgroundColorAsync(currentTheme.colors.background);
+    setBrowserThemeColor(String(currentTheme.colors.background));
   }, [currentTheme.colors.background]);
 
   return (
@@ -137,19 +200,25 @@ function AppContent() {
         }}
         className="flex-1"
       >
+        {isGlass && !isFullBleed && <GlassStatusBar />}
         {Platform.OS === 'web' ? (
           // Web: the native stack (react-native-screens) has no transitions in
           // a browser, so use the JS stack there for an iOS-style slide.
           <JsStack
+            screenLayout={renderScreenLayout}
             screenOptions={{
               headerShown: false,
               animation: 'slide_from_right',
               gestureEnabled: true,
-              cardStyle: { backgroundColor: currentTheme.colors.background },
+              // `flex: 1` keeps each screen exactly viewport-sized. At phone sizes the
+              // JS stack otherwise lets it grow with its content and expects the
+              // document to scroll, which it can't here, so ScrollViews never scrolled.
+              cardStyle: { flex: 1, backgroundColor: currentTheme.colors.background },
             }}
           />
         ) : (
         <Stack
+          screenLayout={renderScreenLayout}
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: currentTheme.colors.background },
@@ -163,6 +232,7 @@ function AppContent() {
         />
         )}
       </View>
+      <InstallPrompt />
       <PortalHost />
     </ThemeProvider>
   );

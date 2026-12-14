@@ -21,7 +21,7 @@ export default function BellScheduleListScreen() {
   const bellSchedules = currentUser?.bellSchedules || [];
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-screen">
       <ScreenHeader
         title="Bell Schedule"
         right={

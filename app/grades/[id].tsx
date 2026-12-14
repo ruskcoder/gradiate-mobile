@@ -1,7 +1,7 @@
+import { GlassView } from '@/components/ui/glass-card';
 import { AssignmentCard, type AssignmentScore } from '@/components/custom/assignment-card';
-import { CategoryCard, type CategoryCardData } from '@/components/custom/category-card';
-import { ClassHeaderActions } from '@/components/custom/class-extras';
-import { GradeRing } from '@/components/custom/grade-ring';
+import type { CategoryCardData } from '@/components/custom/category-card';
+import { GradeStatsRow, RingCard } from '@/components/custom/grade-stats';
 import { Spinner } from '@/components/custom/spinner';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -13,7 +13,7 @@ import { useStore } from '@/lib/store';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowLeft, Calculator, HardDriveDownload } from 'lucide-react-native';
 import * as React from 'react';
-import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface ClassDetail {
@@ -25,19 +25,6 @@ interface ClassDetail {
   // Present for a semester (Skyward SM1/SM2): the component terms, each graded
   // on its own categories/assignments and weighted into the semester grade.
   groups?: Record<string, any>;
-}
-
-/** Chunks category entries into columns of up to 2, stacked vertically within
- *  each column. */
-function chunkCategories(
-  categories: Record<string, CategoryCardData>
-): [string, CategoryCardData][][] {
-  const entries = Object.entries(categories);
-  const columns: [string, CategoryCardData][][] = [];
-  for (let i = 0; i < entries.length; i += 2) {
-    columns.push(entries.slice(i, i + 2));
-  }
-  return columns;
 }
 
 export default function GradesDetailScreen() {
@@ -89,14 +76,6 @@ export default function GradesDetailScreen() {
 
   const detailStorageAvailable = !!params.id &&
     hasClassDetailInStorage(storageLabel, params.id, params.name ?? '');
-
-  // The grade ring and each category column are sized to half the content
-  // width so the ring + first column exactly fill the screen; the whole row
-  // then scrolls horizontally as one unit to reveal further columns.
-  const { width: windowWidth } = useWindowDimensions();
-  const H_PADDING = 16;
-  const ROW_GAP = 12;
-  const columnWidth = (windowWidth - H_PADDING * 2 - ROW_GAP) / 2;
 
   React.useEffect(() => {
     const { id, name, average, term, subterm } = params;
@@ -174,7 +153,7 @@ export default function GradesDetailScreen() {
   }, [params.id, params.term, params.subterm]);
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-screen">
       <View className="flex-row items-center gap-3 px-4 py-3">
         <Button variant="ghost" size="icon" className="-ml-2 rounded-full" onPress={() => router.back()}>
           <Icon as={ArrowLeft} className="size-6 text-foreground" />
@@ -187,14 +166,6 @@ export default function GradesDetailScreen() {
         </View>
         {/* The "Load from Storage" control lives below the loading spinner
             (mirroring the main grades page), not up here. */}
-        {params.id ? (
-          <ClassHeaderActions
-            course={params.id}
-            name={detail?.courseName ?? params.name ?? ''}
-            average={detail?.grade ?? params.average}
-            categories={detail?.groups ? undefined : detail?.categories}
-          />
-        ) : null}
         <Pressable
           onPress={() =>
             router.push({
@@ -248,7 +219,7 @@ export default function GradesDetailScreen() {
           {detail.groups ? (
             <>
               <View className="items-center gap-1">
-                <GradeRing grade={detail.grade} size={132} />
+                <RingCard grade={detail.grade} />
                 <Text className="text-sm text-muted-foreground">Semester average</Text>
               </View>
               {Object.entries(detail.groups)
@@ -266,7 +237,7 @@ export default function GradesDetailScreen() {
                 const termScores: AssignmentScore[] = Array.isArray(group?.scores) ? group.scores : [];
                 const termCats: Record<string, CategoryCardData> = group?.categories ?? {};
                 return (
-                  <View key={termName} className="gap-3 rounded-xl border border-border bg-card p-3">
+                  <GlassView key={termName} className="gap-3 rounded-xl border border-panel-border bg-card p-3">
                     <View className="flex-row items-center justify-between">
                       <View className="flex-row items-baseline gap-2">
                         <Text className="text-lg font-semibold">{termName}</Text>
@@ -279,15 +250,8 @@ export default function GradesDetailScreen() {
                       )}
                     </View>
                     {Object.keys(termCats).length > 0 && (
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: ROW_GAP }}>
-                        {chunkCategories(termCats).map((column, idx) => (
-                          <View key={idx} style={{ width: columnWidth }} className="justify-center gap-2">
-                            {column.map(([name, data]) => (
-                              <CategoryCard key={name} name={name} data={data} />
-                            ))}
-                          </View>
-                        ))}
-                      </ScrollView>
+                      // p-3 + border on each side of this term's card.
+                      <GradeStatsRow categories={termCats} inset={26} />
                     )}
                     {termScores.length > 0 ? (
                       <View className="gap-2">
@@ -298,29 +262,16 @@ export default function GradesDetailScreen() {
                     ) : (
                       <Text className="text-sm text-muted-foreground">No assignments recorded for this term.</Text>
                     )}
-                  </View>
+                  </GlassView>
                 );
               })}
             </>
           ) : (
             <>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: ROW_GAP }}>
-                <View
-                  style={{ width: columnWidth }}
-                  className="items-center justify-center rounded-lg border border-border bg-card p-1">
-                  <GradeRing grade={detail.grade} size={132} />
-                </View>
-                {chunkCategories(detail.categories).map((column, idx) => (
-                  <View key={idx} style={{ width: columnWidth }} className="justify-center gap-2">
-                    {column.map(([name, data]) => (
-                      <CategoryCard key={name} name={name} data={data} />
-                    ))}
-                  </View>
-                ))}
-              </ScrollView>
+              <GradeStatsRow
+                ring={<RingCard grade={detail.grade} />}
+                categories={detail.categories}
+              />
 
               <View className="gap-2">
                 <Text className="text-lg font-semibold">Assignments</Text>

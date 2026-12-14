@@ -1,7 +1,8 @@
+import { GlassPressable } from '@/components/ui/glass-card';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 export function ListItemsList({ children }: { children: React.ReactNode }) {
   return <View className="w-full gap-2">{children}</View>;
@@ -34,10 +35,10 @@ export function ListItem({
   const isTextSquare = typeof squareText === 'string' || typeof squareText === 'number';
 
   return (
-    <Pressable
+    <GlassPressable
       onPress={onPress}
       className={cn(
-        'w-full flex-row items-center justify-between rounded-xl border border-border bg-card p-2',
+        'w-full flex-row items-center justify-between rounded-xl border border-panel-border bg-row p-2',
         onPress && 'active:bg-accent'
       )}>
       <View className="mr-2 min-w-0 flex-1 flex-row items-center">
@@ -67,6 +68,6 @@ export function ListItem({
         </View>
       </View>
       {rightContent && <View className="ml-2 shrink-0">{rightContent}</View>}
-    </Pressable>
+    </GlassPressable>
   );
 }

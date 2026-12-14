@@ -98,7 +98,7 @@ export default function ProgressReportScreen() {
   }));
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-screen">
       <ScreenHeader title="Progress Report" />
       <View className="flex-1 gap-4 px-4" style={{ paddingBottom: insets.bottom + 16 }}>
         {loading && <Spinner className="py-8" />}

@@ -8,6 +8,8 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         animation: 'shift',
+        // Screens paint their own background; in glass it has to show the wallpaper.
+        sceneStyle: { backgroundColor: 'transparent' },
       }}>
       <Tabs.Screen name="grades" options={{ title: 'Grades' }} />
       <Tabs.Screen name="academics" options={{ title: 'Academics' }} />

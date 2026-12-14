@@ -1,5 +1,6 @@
 import { HistoryContent } from '@/components/custom/tools/history-content';
 import { ImpactsContent } from '@/components/custom/tools/impacts-content';
+import { NotesContent } from '@/components/custom/tools/notes-content';
 import { TimeTravelContent } from '@/components/custom/tools/timetravel-content';
 import { TimelineContent } from '@/components/custom/tools/timeline-content';
 import { WhatIfContent } from '@/components/custom/tools/whatif-content';
@@ -22,6 +23,7 @@ const USES_LIVE_CLASS: Record<ToolType, boolean> = {
   history: false,
   timeline: false,
   timetravel: false,
+  notes: false,
 };
 
 export default function ToolDetailScreen() {
@@ -69,7 +71,7 @@ export default function ToolDetailScreen() {
 
   if (wantsLiveClass && loading) {
     return (
-      <View className="flex-1 bg-background justify-center items-center">
+      <View className="flex-1 bg-screen justify-center items-center">
         <Spinner />
       </View>
     );
@@ -77,7 +79,7 @@ export default function ToolDetailScreen() {
 
   if (wantsLiveClass && error) {
     return (
-      <View className="flex-1 bg-background justify-center items-center px-4">
+      <View className="flex-1 bg-screen justify-center items-center px-4">
         <Text className="text-destructive text-center mb-4">{error}</Text>
         <Button onPress={exitToTools}>
           <Text>Go Back</Text>
@@ -88,7 +90,7 @@ export default function ToolDetailScreen() {
 
   if (!title) {
     return (
-      <View className="flex-1 bg-background justify-center items-center">
+      <View className="flex-1 bg-screen justify-center items-center">
         <Text>Loading...</Text>
       </View>
     );
@@ -96,18 +98,19 @@ export default function ToolDetailScreen() {
 
   if (wantsLiveClass && !classData) {
     return (
-      <View className="flex-1 bg-background justify-center items-center">
+      <View className="flex-1 bg-screen justify-center items-center">
         <Text>No data available</Text>
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-screen">
       <ScreenHeader title={title} onBack={exitToTools} />
 
       <ScrollView
         contentContainerStyle={{ paddingBottom: insets.bottom + 16, paddingHorizontal: 16 }}
+        keyboardShouldPersistTaps="handled"
         className="flex-1">
         {type === 'whatif' && classData && (
           classData.groups && typeof classData.groups === 'object' && Object.keys(classData.groups).length > 1 ? (
@@ -126,6 +129,7 @@ export default function ToolDetailScreen() {
         {type === 'history' && <HistoryContent history={history} />}
         {type === 'timeline' && <TimelineContent history={history} />}
         {type === 'timetravel' && <TimeTravelContent history={history} />}
+        {type === 'notes' && <NotesContent course={id} name={name ?? ''} />}
       </ScrollView>
     </View>
   );

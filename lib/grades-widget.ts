@@ -16,8 +16,7 @@ function buildPayload(user: User | null | undefined): string {
   if (!user) return '';
   const { term, loadedAt, classes } = getCurrentClasses(user);
   if (!classes.length) return '';
-  const display =
-    user.roundLikeHac && (user.numberDisplay ?? 'decimal') === 'decimal' ? 'rounded' : user.numberDisplay ?? 'decimal';
+  const display = user.numberDisplay ?? 'decimal';
   // A PIN means the student wants their GPA kept private; a home screen isn't.
   const gpa = user.privacyPinHash ? null : projectGpa(user, classes);
   return JSON.stringify({

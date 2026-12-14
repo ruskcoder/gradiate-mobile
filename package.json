@@ -8,6 +8,7 @@
     "ios": "expo start -c --ios",
     "web": "expo start -c --web",
     "build:web": "expo export -p web",
+    "deploy:web": "expo export -p web --clear && wrangler deploy",
     "clean": "rm -rf .expo node_modules",
     "lint": "expo lint",
     "postinstall": "patch-package"
@@ -49,6 +50,7 @@
     "expo-clipboard": "~57.0.0",
     "expo-constants": "~57.0.3",
     "expo-dev-client": "~57.0.5",
+    "expo-font": "~57.0.0",
     "expo-haptics": "~57.0.0",
     "expo-image-picker": "~57.0.2",
     "expo-linking": "~57.0.1",
@@ -88,7 +90,8 @@
     "patch-package": "^8.0.1",
     "prettier": "^3.8.3",
     "prettier-plugin-tailwindcss": "^0.8.0",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "wrangler": "^4.173.1"
   },
   "private": true,
   "expo": {

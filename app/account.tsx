@@ -1,3 +1,4 @@
+import { GlassView } from '@/components/ui/glass-card';
 import { ScreenHeader } from '@/components/custom/screen-header';
 import { Spinner } from '@/components/custom/spinner';
 import { Text } from '@/components/ui/text';
@@ -24,14 +25,14 @@ interface AccountInfo {
 // detail page, minus the colored bar (there's no analogous accent here).
 function InfoCard({ label, value }: { label: string; value: string }) {
   return (
-    <View className="w-full rounded-lg border border-border bg-card px-3 py-2">
+    <GlassView className="w-full rounded-lg border border-panel-border bg-card px-3 py-2">
       <Text className="font-medium" numberOfLines={1}>
         {label}
       </Text>
       <Text className="text-xl font-medium" numberOfLines={1}>
         {value || '—'}
       </Text>
-    </View>
+    </GlassView>
   );
 }
 
@@ -76,7 +77,7 @@ export default function AccountScreen() {
     : [];
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-screen">
       <ScreenHeader title="Account Details" />
 
       {loading && (

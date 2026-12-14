@@ -1,4 +1,5 @@
 import { TextClassContext } from '@/components/ui/text';
+import { useIsGlass } from '@/lib/glass';
 import { cn } from '@/lib/utils';
 import * as TabsPrimitive from '@rn-primitives/tabs';
 import { Platform } from 'react-native';
@@ -31,6 +32,7 @@ function TabsTrigger({
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
   const { value } = TabsPrimitive.useRootContext();
+  const glass = useIsGlass();
   return (
     <TextClassContext.Provider
       value={cn(
@@ -45,6 +47,9 @@ function TabsTrigger({
           }),
           props.disabled && 'opacity-50',
           props.value === value && 'bg-background dark:border-foreground/10 dark:bg-input/30',
+          glass &&
+            props.value === value &&
+            'bg-foreground/14 dark:border-transparent dark:bg-foreground/14',
           className
         )}
         {...props}

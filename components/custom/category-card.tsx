@@ -1,3 +1,4 @@
+import { GlassPressable } from '@/components/ui/glass-card';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -10,7 +11,7 @@ import { useAppSettings } from '@/lib/app-settings';
 import { categoryColor } from '@/lib/grade-category-color';
 import { formatGrade } from '@/lib/grade-display';
 import * as React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 export interface CategoryCardData {
   percent?: number;
@@ -42,19 +43,23 @@ export const CategoryCard = React.memo(function CategoryCard({
   const percent = formatGrade(numericPercent, numberDisplay);
 
   // Mirrors web CategoryGradeStat: Item variant="outline", name + big percent
-  // on the left, colored bar (w-5 h-10) on the right. Press opens a detail dialog.
+  // on the left, full-height colored bar on the right. Fills the cell it's given
+  // (see GradeStatsRow). Press opens a detail dialog.
   return (
-    <AlertDialog>
+    // The dialog root renders its own View, which has to pass the height through.
+    <AlertDialog className="h-full w-full">
       <AlertDialogTrigger asChild>
-        <Pressable className="w-full flex-row items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 active:bg-accent">
+        <GlassPressable className="h-full w-full flex-row items-center gap-2 rounded-md border border-border bg-card px-3 py-2 active:bg-accent">
           <View className="min-w-0 flex-1 gap-0">
-            <Text className="font-medium" numberOfLines={1} ellipsizeMode="tail">
+            <Text className="text-sm font-medium" numberOfLines={1} ellipsizeMode="tail">
               {name}
             </Text>
-            <Text className="text-xl font-medium">{percent}</Text>
+            <Text className="text-2xl font-medium" numberOfLines={1}>
+              {percent}
+            </Text>
           </View>
-          <View className="h-10 w-5 rounded-sm" style={{ backgroundColor: color }} />
-        </Pressable>
+          <View className="min-h-10 w-5 self-stretch rounded-[3px]" style={{ backgroundColor: color }} />
+        </GlassPressable>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
