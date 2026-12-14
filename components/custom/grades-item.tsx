@@ -192,6 +192,7 @@ export function GradesItem({
     return (
       <View className="relative w-full">
       <GlassPressable
+        blur={false}
         onPress={onPress}
         className="w-full overflow-hidden rounded-xl border border-panel-border bg-row active:bg-accent">
         <View
@@ -229,6 +230,7 @@ export function GradesItem({
   return (
     <View className="relative w-full">
     <GlassPressable
+      blur={false}
       onPress={onPress}
       className="w-full flex-row items-center justify-between rounded-xl border border-panel-border bg-row p-3 py-2 active:bg-accent">
       <View className="mr-3 min-w-0 flex-1 gap-0.5">

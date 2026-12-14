@@ -7,7 +7,7 @@
  *             screens are transparent (`bg-screen`) so it shows through
  *   panels    cards: blur and a thicker tint of the background (`bg-card`)
  *   films     rows and controls: a thin film of the text colour (`bg-row`); rows
- *             blur too (components/ui/glass-card.tsx)
+ *             blur too (components/ui/glass-card.tsx), except grades items
  *   floating  dialogs and popups, with real blur (components/ui/glass-surface.tsx)
  */
 import {

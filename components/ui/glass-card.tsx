@@ -83,13 +83,17 @@ const ACTIVE_TINT: Record<string, string> = {
   'bg-row': 'active:bg-row',
 };
 
-/** A pressed card turns `active:bg-accent`, or ripples on Android. */
+/**
+ * A pressed card turns `active:bg-accent`, or ripples on Android. With [blur] off
+ * it is only a tint over the wallpaper, which the backdrop has already blurred.
+ */
 export function GlassPressable({
   className,
   children,
+  blur = true,
   ...props
 }: Omit<React.ComponentProps<typeof Pressable>, 'children'> &
-  React.RefAttributes<View> & { children?: React.ReactNode }) {
+  React.RefAttributes<View> & { children?: React.ReactNode; blur?: boolean }) {
   const glass = useIsGlass();
   const { theme } = useUniwind();
   const tint = tintOf(className);
@@ -106,7 +110,7 @@ export function GlassPressable({
         : undefined,
     [ripples, theme]
   );
-  if (!glass || !tint) {
+  if (!glass || !tint || !blur) {
     return (
       <Pressable
         // Clipping keeps the ripple inside the rounded corners.
