@@ -12,7 +12,7 @@ import {
   savePassword,
 } from './secure-credentials';
 
-type Platform = (typeof PLATFORMS)[number];
+type Platform = (typeof PLATFORMS)[number] | 'demo';
 
 export interface BellSchedule {
   name: string;

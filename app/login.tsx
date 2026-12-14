@@ -365,6 +365,7 @@ export default function LoginScreen() {
   const [username, setUsername] = React.useState(reauthUsername ?? '');
   const [password, setPassword] = React.useState('');
   const [loading, setLoading] = React.useState(false);
+  const [demoError, setDemoError] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(
     reauthActive ? 'Your password or 2FA has changed. Please log in again.' : null
   );
@@ -653,6 +654,43 @@ export default function LoginScreen() {
     );
   };
 
+  // Demo account: canned data from the API's /demo platform, no portal login.
+  const doDemoLogin = async () => {
+    setDemoError(null);
+    setLoading(true);
+    useStore.setState({ session: {} });
+    try {
+      const data = await login('demo', 'credentials', {
+        username: 'testuser',
+        password: 'demo',
+        link: '',
+      });
+      const { users, addUser, setCurrentUserIndex } = useStore.getState();
+      const existing = users.findIndex((u) => u.username === 'testuser' && u.platform === 'demo');
+      if (existing === -1) {
+        addUser({
+          loginType: 'credentials',
+          username: data.username || 'testuser',
+          password: 'demo',
+          platform: 'demo',
+          link: data.link || '',
+          school: data.school || '',
+          district: data.district || 'Demo',
+          name: data.name || 'Test User',
+          avatar: DEFAULT_AVATAR,
+        });
+      }
+      setCurrentUserIndex(existing === -1 ? users.length : existing);
+      router.replace(
+        (useStore.getState().currentUser()?.defaultPage === 'dashboard' ? '/insights/overview' : '/grades') as any
+      );
+    } catch (e: any) {
+      setDemoError(e?.message || 'Demo login failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Called by the Microsoft WebView once it has captured the portal session
   // cookies. Trades them for a `microsoftSession` login and enters the app (or the
   // student picker for a multi-student account).
@@ -804,8 +842,13 @@ export default function LoginScreen() {
         </Text>
       </Button>
       <View className="flex-row gap-2">
-        <Button variant="outline" className="flex-1" style={[WHITE_BUTTON, { opacity: 1 }]} disabled>
-          <Text className="text-black/40">Demo</Text>
+        <Button
+          variant="outline"
+          className="flex-1"
+          style={WHITE_BUTTON}
+          disabled={loading}
+          onPress={doDemoLogin}>
+          <Text className={cn('text-black', loading && 'text-black/40')}>Demo</Text>
         </Button>
         <Button
           variant="outline"
@@ -823,6 +866,7 @@ export default function LoginScreen() {
           <Text className="text-black">Cancel</Text>
         </Button>
       )}
+      {demoError && <Text className="text-center text-sm text-red-600">{demoError}</Text>}
     </View>
   );
 

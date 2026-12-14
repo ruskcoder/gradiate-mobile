@@ -30,7 +30,7 @@ import {
 } from '@/lib/store';
 import { pathMerge } from '@/lib/utils';
 
-type Platform = (typeof PLATFORMS)[number];
+type Platform = (typeof PLATFORMS)[number] | 'demo';
 type LoginType = (typeof LOGIN_TYPES)[number];
 
 /** Identity of the signed-in account, so cached responses never leak across a

@@ -6,6 +6,7 @@ export const PLATFORM_MAPPING: Record<string, string> = {
   hac: 'HAC',
   'skyward-legacy': 'Skyward Legacy',
   powerschool: 'PowerSchool',
+  demo: 'Demo',
 };
 
 /** Optional per-method sign-in titles a district can declare (e.g. PowerSchool
@@ -113,10 +114,11 @@ export function classlinkCodeFromLink(link: string): string {
 
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.gradiate.app/';
 
-export const API_PLATFORM_ENDPOINTS: Record<(typeof PLATFORMS)[number], string> = {
+export const API_PLATFORM_ENDPOINTS: Record<(typeof PLATFORMS)[number] | 'demo', string> = {
   hac: '/hac/',
   'skyward-legacy': '/skyward-legacy/',
   powerschool: '/powerschool/',
+  demo: '/demo/',
 };
 
 export const LOGIN_ENDPOINT = '/info';
