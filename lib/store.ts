@@ -355,6 +355,15 @@ const DEFAULT_USER: User = {
   },
 };
 
+/**
+ * Stable identity of a saved account. Two logins with the same key are the same
+ * account (re-adding one updates it instead of duplicating it). Also scopes the
+ * response cache and the notification baseline.
+ */
+export const accountKey = (
+  u: Pick<User, 'platform' | 'link' | 'username'> & { studentId?: string }
+) => `${u.platform}|${u.link}|${u.username}|${u.studentId || ''}`;
+
 interface Session {
   loginTime?: number;
   lastActivity?: number;
@@ -372,7 +381,10 @@ interface UserStore {
 
   setUsers: (users: User[]) => void;
   setCurrentUserIndex: (index: number) => void;
-  addUser: (user?: Partial<User>) => void;
+  /** Adds an account (or updates the matching saved one) and returns its index. */
+  addUser: (user?: Partial<User>) => number;
+  /** Make another saved account active, dropping per-session UI state. */
+  switchUser: (index: number) => void;
   removeUser: (index: number) => void;
   changeUserData: (key: keyof User, value: any) => void;
   setSession: (session: Partial<Session>) => void;
@@ -492,38 +504,76 @@ export const useStore = create<UserStore>()(
       },
 
       addUser: (user?: Partial<User>) => {
-        set((state) => ({
-          users: [...state.users, { ...DEFAULT_USER, ...user }],
-        }));
+        const candidate = { ...DEFAULT_USER, ...user } as User;
+        const existing = get().users.findIndex((u) => accountKey(u) === accountKey(candidate));
+        if (existing !== -1) {
+          // Same account signed in again: refresh its login details but keep its
+          // history, todos and preferences.
+          set((state) => {
+            const users = [...state.users];
+            users[existing] = { ...users[existing], ...user } as User;
+            return { users };
+          });
+          return existing;
+        }
+        set((state) => ({ users: [...state.users, candidate] }));
+        return get().users.length - 1;
+      },
+
+      switchUser: (index: number) => {
+        const { users, currentUserIndex } = get();
+        if (index < 0 || index >= users.length || index === currentUserIndex) return;
+        set({
+          currentUserIndex: index,
+          // The API session belongs to the previous account's portal login. The
+          // response cache is scoped per account, so it can stay.
+          session: {},
+          // Each account has its own privacy PIN.
+          privacyUnlocked: false,
+          toolMode: null,
+          gradeChanges: [],
+          viewedGradeChanges: {},
+          reauthUsername: null,
+          reauthDistrict: null,
+        });
       },
 
       removeUser: (index: number) => {
         set((state) => {
           if (index < 0 || index >= state.users.length) return {};
           const removed = state.users[index];
-          if (removed) void deletePassword(removed);
+          if (!removed) return {};
+          void deletePassword(removed);
           const newUsers = state.users.filter((_, i) => i !== index);
+          const removingCurrent = index === state.currentUserIndex;
           let newIndex = state.currentUserIndex;
 
-          // Removing an account listed BEFORE the active one shifts the active
-          // one down by one. Without this, signing out of the first account
-          // left the *next* account selected instead of the one you were on.
+          // Removing an account listed before the active one shifts it down.
           if (index < newIndex) newIndex -= 1;
-          if (newIndex >= newUsers.length) {
-            newIndex = newUsers.length - 1;
+          if (newIndex >= newUsers.length) newIndex = newUsers.length - 1;
+
+          // Cached responses are scoped per account; drop only the removed one's.
+          const removedScope = `${accountKey(removed)}::`;
+          const cache: Record<string, any> = {};
+          for (const key of Object.keys(state.cache)) {
+            if (!key.startsWith(removedScope)) cache[key] = state.cache[key];
           }
+
+          if (!removingCurrent) return { users: newUsers, currentUserIndex: newIndex, cache };
 
           return {
             users: newUsers,
             currentUserIndex: newIndex,
-            // The API session cookies and the response cache are global, not
-            // per-user. Drop them on sign-out so a subsequent sign-in (into a
-            // different account, without an app restart) can't ride the previous
-            // account's session or read its cached grades.
+            cache,
+            // All of this belongs to the removed account; none of it may leak
+            // into the next one.
             session: {},
-            cache: {},
-            cacheTimestamp: null,
             privacyUnlocked: false,
+            toolMode: null,
+            gradeChanges: [],
+            viewedGradeChanges: {},
+            reauthUsername: null,
+            reauthDistrict: null,
           };
         });
       },
@@ -967,11 +1017,6 @@ async function doHydrateSecureCredentials(): Promise<void> {
   if (merged.every((u, i) => u === current[i])) return;
   lastPasswordSnapshot = passwordSnapshot(merged);
   useStore.setState({ users: merged });
-}
-
-/** Stable identity for an account across a state replacement. */
-export function accountKey(u: User): string {
-  return `${u.platform}|${u.link}|${u.username}`;
 }
 
 export const useCurrentUser = () => {

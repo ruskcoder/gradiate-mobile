@@ -42,7 +42,7 @@ import { syncMissingTodos } from '~/lib/grade-alerts';
 import { describeGradeCheckLog, readGradeCheckLog } from '~/lib/grade-check-log';
 import { canRenderGradeImage } from '~/lib/grade-notification-image';
 import { sendTestGradeNotification } from '~/lib/grades-notifications-task';
-import { useCurrentUser, useStore } from '~/lib/store';
+import { accountKey, homePath, useCurrentUser, useStore } from '~/lib/store';
 import { type ThemeMode } from '~/lib/theme-mode-storage';
 import { useColorScheme } from '~/lib/useColorScheme';
 import { LargeTitleSpace, TopBar } from '@/components/custom/collapsing-header';
@@ -64,6 +64,7 @@ import {
   ArrowUpRight,
   Bell,
   Camera,
+  Check,
   Database,
   Heart,
   ImagePlus,
@@ -76,6 +77,7 @@ import {
   SmartphoneIcon,
   Sparkles,
   Sun,
+  UserPlus,
 } from 'lucide-react-native';
 import * as React from 'react';
 import { Alert, Image, Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
@@ -468,6 +470,14 @@ export default function SettingsScreen() {
   const removeUser = useStore((s) => s.removeUser);
   const changeUserData = useStore((s) => s.changeUserData);
   const currentUserIndex = useStore((s) => s.currentUserIndex);
+  const users = useStore((s) => s.users);
+
+  function switchToAccount(index: number) {
+    if (index === currentUserIndex) return;
+    useStore.getState().switchUser(index);
+    // The tabs remount for the new account (see (tabs)/_layout.tsx); land on its start screen.
+    router.replace(homePath() as any);
+  }
 
   function toggleAutoTodo(value: boolean) {
     changeUserData('autoTodoFromMissing', value);
@@ -643,6 +653,48 @@ export default function SettingsScreen() {
               <Icon as={LogOut} className="size-4 text-white" />
             </Button>
           </View>
+        </GlassView>
+
+        {/* Accounts */}
+        <GlassView className="overflow-hidden rounded-3xl border border-panel-border bg-card py-2">
+          {users.length > 1 &&
+            users.map((account, index) => {
+              const name = account.name || account.username;
+              const selected = index === currentUserIndex;
+              return (
+                <Pressable
+                  key={accountKey(account)}
+                  onPress={() => switchToAccount(index)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  className="flex-row items-center gap-3 px-5 py-3 active:bg-accent/40">
+                  <Avatar alt={`${name} avatar`} className="h-8 w-8">
+                    {account.avatar ? <AvatarImage source={{ uri: account.avatar }} /> : null}
+                    <AvatarFallback>
+                      <Text className="text-xs font-semibold">{getInitials(name)}</Text>
+                    </AvatarFallback>
+                  </Avatar>
+                  <View className="flex-1">
+                    <Text className="font-medium" numberOfLines={1}>
+                      {name}
+                    </Text>
+                    <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+                      {account.district || PLATFORM_MAPPING[account.platform] || account.username}
+                    </Text>
+                  </View>
+                  {selected && <Icon as={Check} className="size-5 text-primary" />}
+                </Pressable>
+              );
+            })}
+          <Pressable
+            onPress={() => router.push('/login')}
+            accessibilityRole="button"
+            className="flex-row items-center gap-3 px-5 py-3 active:bg-accent/40">
+            <View className="size-8 items-center justify-center">
+              <Icon as={UserPlus} className="size-5 text-primary" />
+            </View>
+            <Text className="flex-1 font-medium">Add account</Text>
+          </Pressable>
         </GlassView>
 
         <SettingsCard
@@ -966,9 +1018,11 @@ export default function SettingsScreen() {
       <AlertDialog {...confirmProps('signOut')}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Sign out?</AlertDialogTitle>
+            <AlertDialogTitle>Sign out of {displayName}?</AlertDialogTitle>
             <AlertDialogDescription>
-              You&apos;ll need to sign in again to access your account.
+              {users.length > 1
+                ? "This account's saved password and data are removed from this device. Your other accounts stay signed in."
+                : "You'll need to sign in again to access your account."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -979,7 +1033,8 @@ export default function SettingsScreen() {
               variant="destructive"
               onPress={() => {
                 if (currentUserIndex >= 0) removeUser(currentUserIndex);
-                router.replace('/login');
+                const next = useStore.getState().currentUser();
+                router.replace((next ? homePath(next) : '/login') as any);
               }}>
               <Text>Sign Out</Text>
             </AlertDialogAction>

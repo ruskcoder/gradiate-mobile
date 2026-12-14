@@ -3,7 +3,7 @@
  * ready to draw (small JPEGs as data URLs) under its own AsyncStorage key, apart
  * from the main store, which is rewritten on every change.
  */
-import { accountKey, type User } from '@/lib/store';
+import type { User } from '@/lib/store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as React from 'react';
 
@@ -16,7 +16,9 @@ export interface SavedWallpaper {
   backdrop: string;
 }
 
-const storageKey = (user: User) => `gradiate-wallpaper:${accountKey(user)}`;
+// Not accountKey: images already saved on devices are stored under this exact key.
+const storageKey = (user: User) =>
+  `gradiate-wallpaper:${user.platform}|${user.link}|${user.username}`;
 
 // Every screen draws the backdrop, so loaded wallpapers are kept in memory.
 const loaded = new Map<string, SavedWallpaper>();
