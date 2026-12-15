@@ -2,7 +2,7 @@
   "expo": {
     "name": "Gradiate",
     "slug": "gradiate",
-    "version": "2.0.2",
+    "version": "2.0.4",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "gradiate",
@@ -25,7 +25,7 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#93CEFF"
       },
-      "versionCode": 21,
+      "versionCode": 23,
       "permissions": [
         "android.permission.RECORD_AUDIO"
       ],

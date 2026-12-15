@@ -17,6 +17,7 @@ import {
   TEACHERS_ENDPOINT,
   TRANSCRIPT_ENDPOINT,
 } from '@/lib/constants';
+import { Platform as RNPlatform } from 'react-native';
 import { withGradeChangeDetection } from '@/lib/grade-alerts';
 import { addGradesLoad, initializeGradesStore } from '@/lib/grades-store';
 import { mergeBaseline } from '@/lib/notification-baseline';
@@ -405,6 +406,9 @@ async function fetchEndpoint(
     },
     options,
     session: effectiveFresh ? {} : getSession(),
+    // Lets the API count mobile-app sign-ins apart from the web app's
+    // (`mobile-users`). The Expo web build counts as web.
+    client: RNPlatform.OS === 'web' ? 'web' : 'mobile',
   };
 
   const url = pathMerge(API_URL, API_PLATFORM_ENDPOINTS[user.platform], endpoint);
