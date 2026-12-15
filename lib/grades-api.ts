@@ -17,7 +17,6 @@ import {
   TEACHERS_ENDPOINT,
   TRANSCRIPT_ENDPOINT,
 } from '@/lib/constants';
-import { Platform as RNPlatform } from 'react-native';
 import { withGradeChangeDetection } from '@/lib/grade-alerts';
 import { addGradesLoad, initializeGradesStore } from '@/lib/grades-store';
 import { mergeBaseline } from '@/lib/notification-baseline';
@@ -267,8 +266,10 @@ export async function login(
     },
     session: session,
     // Sign-in goes through `/info`, where the API records it: this tag sends a
-    // mobile sign-in to `mobile-users` instead of the web app's `users`.
-    client: RNPlatform.OS === 'web' ? 'web' : 'mobile',
+    // mobile sign-in to `mobile-users` instead of the web app's `users`. The
+    // installable web build (mobile.gradiate.app) is this app too, so it counts
+    // as mobile; only gradexis-web's sign-ins belong in `users`.
+    client: 'mobile',
   };
 
   const endpoint = pathMerge(API_URL, API_PLATFORM_ENDPOINTS[platform], LOGIN_ENDPOINT);
@@ -410,8 +411,8 @@ async function fetchEndpoint(
     options,
     session: effectiveFresh ? {} : getSession(),
     // Lets the API count mobile-app sign-ins apart from the web app's
-    // (`mobile-users`). The Expo web build counts as web.
-    client: RNPlatform.OS === 'web' ? 'web' : 'mobile',
+    // (`mobile-users`). The Expo web build (mobile.gradiate.app) counts as mobile.
+    client: 'mobile',
   };
 
   const url = pathMerge(API_URL, API_PLATFORM_ENDPOINTS[user.platform], endpoint);
