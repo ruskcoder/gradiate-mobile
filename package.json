@@ -9,6 +9,7 @@
     "web": "expo start -c --web",
     "build:web": "expo export -p web",
     "deploy:web": "expo export -p web --clear && wrangler deploy",
+    "update": "eas update --channel production --platform android",
     "clean": "rm -rf .expo node_modules",
     "lint": "expo lint",
     "postinstall": "patch-package"

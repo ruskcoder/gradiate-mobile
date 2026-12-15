@@ -3,6 +3,17 @@
     "name": "Gradiate",
     "slug": "gradiate",
     "version": "2.0.4",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/280fcc21-aa7a-4ff1-859b-4eae4736de9d",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0,
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "gradiate",
