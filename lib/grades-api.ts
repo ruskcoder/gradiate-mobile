@@ -266,6 +266,9 @@ export async function login(
       referralCode: referralCode,
     },
     session: session,
+    // Sign-in goes through `/info`, where the API records it: this tag sends a
+    // mobile sign-in to `mobile-users` instead of the web app's `users`.
+    client: RNPlatform.OS === 'web' ? 'web' : 'mobile',
   };
 
   const endpoint = pathMerge(API_URL, API_PLATFORM_ENDPOINTS[platform], LOGIN_ENDPOINT);
