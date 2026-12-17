@@ -69,7 +69,7 @@ export default function AcademicsScreen() {
 
   return (
     <View className="flex-1 bg-screen">
-      <TopBar title="Academics" scrollY={scrollY} />
+      <TopBar title="School" scrollY={scrollY} />
       <ScrollView
         {...scrollProps}
         contentContainerStyle={{ paddingBottom: insets.bottom + 96 }}

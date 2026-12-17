@@ -30,7 +30,7 @@ const TAB_ICONS: Record<string, LucideIcon> = {
 
 const TAB_LABELS: Record<string, string> = {
   grades: 'Grades',
-  academics: 'Academics',
+  academics: 'School',
   tools: 'Tools',
   settings: 'Settings',
 };

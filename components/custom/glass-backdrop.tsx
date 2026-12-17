@@ -9,7 +9,6 @@ import {
   type ColorPool,
   type WallpaperPreset,
 } from '@/lib/wallpaper-presets';
-import { BlurTargetView } from 'expo-blur';
 import * as React from 'react';
 import { Image, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,8 +16,6 @@ import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-cont
 /** Opacity of the pane of glass over the wallpaper (--glass-pane on the web). */
 const PANE_OPACITY = 0.4;
 const SATURATION = 1.6;
-/** Extra saturation in what cards blur, like their backdrop-filter on the web build. */
-const CARD_SATURATION = 1.5;
 /** Pixels of the generated wallpaper, shaped roughly like a phone. */
 const MESH_SIZE = { width: 48, height: 104 };
 
@@ -57,9 +54,6 @@ function themePools(vars: Record<string, string>): ColorPool[] {
     pool('chart-2', 0.7, [18, 92, 45, 55]),
   ];
 }
-
-/** The wallpaper cards blur on Android (see components/ui/glass-card.tsx). Null outside a screen. */
-export const GlassTargetContext = React.createContext<React.RefObject<View | null> | null>(null);
 
 /** The wallpaper as seen through the glass (blurred, dimmed and tinted), filling its parent. */
 export const GlassFill = React.memo(function GlassFill({
@@ -158,25 +152,8 @@ export function GlassStatusBar() {
 export function GlassScreen({ children }: { children: React.ReactNode }) {
   const glass = useIsGlass();
   const insets = useSafeAreaInsets();
-  const frame = useSafeAreaFrame();
-  const target = React.useRef<View>(null);
   return (
     <View style={styles.fill}>
-      {/* What cards blur: a richer copy of the wallpaper, hidden under the real one. */}
-      {glass && Platform.OS === 'android' && (
-        <BlurTargetView
-          ref={target}
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: -insets.top,
-            width: frame.width,
-            height: frame.height,
-          }}>
-          <GlassFill saturation={SATURATION * CARD_SATURATION} />
-        </BlurTargetView>
-      )}
       {/* Screens start below the status bar (see app/_layout.tsx). */}
       {glass &&
         (Platform.OS === 'web' ? (
@@ -191,9 +168,7 @@ export function GlassScreen({ children }: { children: React.ReactNode }) {
         ) : (
           <GlassBackdrop top={-insets.top} />
         ))}
-      <GlassTargetContext.Provider value={glass ? target : null}>
-        <View style={styles.fill}>{children}</View>
-      </GlassTargetContext.Provider>
+      <View style={styles.fill}>{children}</View>
     </View>
   );
 }

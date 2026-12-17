@@ -18,7 +18,7 @@ export default function TabLayout() {
         sceneStyle: { backgroundColor: 'transparent' },
       }}>
       <Tabs.Screen name="grades" options={{ title: 'Grades' }} />
-      <Tabs.Screen name="academics" options={{ title: 'Academics' }} />
+      <Tabs.Screen name="academics" options={{ title: 'School' }} />
       <Tabs.Screen name="tools" options={{ title: 'Tools' }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
     </Tabs>

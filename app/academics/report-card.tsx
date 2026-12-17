@@ -91,7 +91,8 @@ export default function ReportCardScreen() {
   const columns: SimpleTableColumn[] = displayColumns.map((col) => ({
     key: col,
     label: COLUMN_LABELS[col] || col,
-    width: WIDE_COLUMNS.has(col) ? 140 : 72,
+    // The later grading periods carry a change badge beside the grade.
+    width: WIDE_COLUMNS.has(col) ? 140 : ['second', 'third'].includes(col) ? 136 : 72,
   }));
 
   return (
@@ -137,7 +138,7 @@ export default function ReportCardScreen() {
                     const difference = isComparisonColumn ? getGradeDifference(row, col.key) : null;
                     return (
                       <View className="flex-row items-center gap-1">
-                        <Text className="text-xs" numberOfLines={1}>
+                        <Text className="shrink-0 text-xs" numberOfLines={1}>
                           {cellValue}
                         </Text>
                         {difference !== null && <GradeDiffBadge difference={difference} />}

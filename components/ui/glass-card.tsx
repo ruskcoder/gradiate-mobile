@@ -1,4 +1,3 @@
-import { GlassTargetContext } from '@/components/custom/glass-backdrop';
 import { useIsGlass } from '@/lib/glass';
 import { cn } from '@/lib/utils';
 import { BlurView } from 'expo-blur';
@@ -27,29 +26,17 @@ const tintOf = (className?: string) => className?.match(/(?:^|\s)(bg-card|bg-row
 
 /** The blur and the [tint] over it, filling a card that clips its corners. */
 export const GlassCardFill = React.memo(function GlassCardFill({ tint }: { tint: string }) {
-  const target = React.useContext(GlassTargetContext);
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       {Platform.OS === 'web' ? (
         <View style={[StyleSheet.absoluteFill, WEB_BLUR]} />
       ) : Platform.OS === 'ios' ? (
         <BlurView intensity={80} tint="systemUltraThinMaterialDark" style={StyleSheet.absoluteFill} />
-      ) : (
-        // Only the still wallpaper is blurred. Blurring the live screen means
-        // recapturing it every frame, which makes scrolling stutter. Intensity
-        // also sets how dark the tint is, so the reduction factor (which divides
-        // it) is what makes the blur strong.
-        target && (
-          <BlurView
-            blurTarget={target}
-            blurMethod="dimezisBlurViewSdk31Plus"
-            intensity={20}
-            blurReductionFactor={0.12}
-            tint="dark"
-            style={StyleSheet.absoluteFill}
-          />
-        )
-      )}
+      ) : null}
+      {/* Android: only the tint. A BlurView per card re-blurred its target on
+          every frame, one GPU blur pass per visible card or row, which held
+          scrolling to about 10fps. The wallpaper behind is already blurred,
+          so the tint alone looks nearly the same. */}
       <View style={StyleSheet.absoluteFill} className={tint} />
     </View>
   );

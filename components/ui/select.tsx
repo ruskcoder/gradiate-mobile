@@ -39,12 +39,18 @@ function SelectValue({
       </View>
     );
   }
+  // On native the value is a bare Text: the flex-row/items-center meant for the
+  // web wrapper centred it on Android, leaving a gap before the value.
   return (
     <SelectPrimitive.Value
       ref={ref}
       numberOfLines={1}
       ellipsizeMode="tail"
-      className={valueClassName}
+      className={cn(
+        'text-foreground min-w-0 flex-1 text-left text-sm',
+        !value && 'text-muted-foreground',
+        className
+      )}
       {...props}
     />
   );

@@ -94,7 +94,8 @@ export default function ProgressReportScreen() {
   const columns: SimpleTableColumn[] = displayColumns.map((col) => ({
     key: col,
     label: COLUMN_LABELS[col] || col,
-    width: WIDE_COLUMNS.has(col) ? 130 : 72,
+    // Grades carry a change badge beside them, so they need room for both.
+    width: WIDE_COLUMNS.has(col) ? 130 : col === 'grade' ? 136 : 72,
   }));
 
   return (
@@ -136,7 +137,7 @@ export default function ProgressReportScreen() {
                     const difference = isGradeColumn ? getGradeDifference(row.course, cellValue) : null;
                     return (
                       <View className="flex-row items-center gap-1">
-                        <Text className="text-xs" numberOfLines={1}>
+                        <Text className="shrink-0 text-xs" numberOfLines={1}>
                           {cellValue}
                         </Text>
                         {difference !== null && <GradeDiffBadge difference={difference} />}
